@@ -2,564 +2,1913 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>健身小助手</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>健身小助手 · Gemini 4 Hydrogen</title>
   <style>
     :root {
-      --bg: #f5f5f7;
-      --card: #ffffff;
-      --text: #1d1d1f;
-      --sub: #6e6e73;
-      --border: #e5e5ea;
-      --accent: #0071e3;
-      --accent-soft: #eef5ff;
+      --bg: #f1f3f6;
+      --surface: #ffffff;
+      --surface-soft: #f6f7f9;
+      --text: #111318;
+      --sub: #646a73;
+      --muted: #8b929c;
+      --border: rgba(17, 19, 24, 0.08);
+      --border-strong: rgba(17, 19, 24, 0.14);
+      --accent: #0f62fe;
+      --accent-soft: #edf4ff;
+      --cyan: #38bdf8;
       --green: #16a34a;
+      --green-soft: #eaf8ef;
       --amber: #b45309;
-      --amber-soft: #fef3c7;
+      --amber-soft: #fef5e7;
+      --purple: #6d28d9;
+      --purple-soft: #f3effe;
+      --danger: #dc2626;
+      --hero-bg: #10141c;
+      --hero-card: rgba(255, 255, 255, 0.045);
+      --hero-border: rgba(255, 255, 255, 0.11);
+      --hero-text: #f3f6fb;
+      --hero-sub: #95a0b2;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(15, 98, 254, 0.05), transparent 42%),
+        radial-gradient(circle at 92% 4%, rgba(56, 189, 248, 0.06), transparent 38%),
+        var(--bg);
       color: var(--text);
-      padding: 20px 16px 48px;
-      max-width: 600px;
-      margin: 0 auto;
-      line-height: 1.65;
+      min-height: 100vh;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      padding-bottom: max(48px, env(safe-area-inset-bottom));
     }
-    header {
+
+    /* 磨砂吸顶导航栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(241, 243, 246, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(17, 19, 24, 0.05);
+    }
+
+    .topbar-inner {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 18px;
+      align-items: center;
+      gap: 12px;
     }
-    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-    header .today-label { font-size: 13px; color: var(--sub); }
 
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #1e293b;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot.pulsing {
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.45; transform: scale(0.92); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+      50% { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 5px rgba(56, 189, 248, 0); }
+    }
+
+    .date-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 16px 16px 0;
+    }
+
+    /* 骨架屏 */
+    .skeleton-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .skel {
+      position: relative;
+      overflow: hidden;
+      background: #e5e8ee;
+      border-radius: var(--radius-lg);
+    }
+
+    .skel.hero { height: 210px; background: #1c222e; }
+    .skel.card { height: 170px; }
+    .skel.bar { height: 54px; border-radius: var(--radius-md); }
+
+    .skel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      animation: shimmer 1.3s ease-in-out infinite;
+    }
+
+    .skel.hero::after {
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    /* 错落入场 */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: riseIn 0.56s var(--ease) forwards;
+    }
+
+    @keyframes riseIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 深炭黑玻璃感 AI 主卡 */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.16), transparent 46%),
+        radial-gradient(circle at 0% 100%, rgba(15, 98, 254, 0.14), transparent 50%),
+        var(--hero-bg);
+      color: var(--hero-text);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 14px;
+      border: 1px solid var(--hero-border);
+      box-shadow:
+        0 14px 36px rgba(10, 14, 22, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 45%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
+      animation: rimScan 7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes rimScan {
+      0%, 60% { transform: translateX(0); opacity: 0; }
+      72% { opacity: 0.9; }
+      100% { transform: translateX(390%); opacity: 0; }
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--hero-sub);
+    }
+
+    .hero-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #dbeafe;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    .hero-badge.est {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .hero-headline {
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.4;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+
+    .hero-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .chain-node {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: var(--hero-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chain-arrow {
+      color: rgba(148, 163, 184, 0.6);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .hero-summary {
+      font-size: 14.5px;
+      color: #d6deeb;
+      line-height: 1.68;
+      margin-bottom: 14px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .hero-stat {
+      background: var(--hero-card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .hero-stat .k {
+      font-size: 11px;
+      color: var(--hero-sub);
+      margin-bottom: 2px;
+    }
+
+    .hero-stat .v {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .hero-stat .u {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--hero-sub);
+      margin-left: 2px;
+    }
+
+    .stat-bar {
+      margin-top: 7px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #60a5fa);
+      transition: width 0.72s var(--ease);
+    }
+
+    .hero-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+      color: var(--hero-sub);
+    }
+
+    .hero-link-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.16s var(--ease), background 0.18s ease;
+    }
+
+    .hero-link-btn:active { transform: scale(0.95); }
+    .hero-link-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* 浅色主卡片 */
     .card {
-      background: var(--card);
-      border-radius: 18px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
       padding: 18px;
       margin-bottom: 14px;
-      border: 1px solid rgba(0,0,0,0.04);
-      box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(17, 19, 24, 0.03);
     }
+
     .card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      color: var(--sub);
-      margin-bottom: 10px;
-    }
-    .tag {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #f2f2f7;
-      color: var(--sub);
-    }
-    .tag.est { background: var(--amber-soft); color: var(--amber); }
-
-    /* 今日状态一句话 */
-    .lead-text {
-      font-size: 15px;
-      color: var(--text);
       margin-bottom: 12px;
+      gap: 8px;
     }
-    .lead-text.muted { color: var(--sub); font-size: 14px; }
 
-    /* 已记录的随手记列表 */
+    .card-title {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sub);
+      background: var(--surface-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pill-tag.live {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .baseline-line {
+      font-size: 13.5px;
+      color: var(--sub);
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 内嵌 AI 提问气泡 */
+    .prompt-bubble {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: linear-gradient(135deg, #f2f7ff, #f6f9ff);
+      border: 1px solid rgba(15, 98, 254, 0.12);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.55;
+    }
+
+    .prompt-icon {
+      margin-top: 2px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* 随手记日志 */
     .notes-log {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       margin-bottom: 12px;
     }
-    .note-item {
-      background: #f8f9fb;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 14px;
-      color: var(--text);
-      border-left: 2px solid var(--border);
+
+    .notes-log:empty {
+      display: none;
     }
 
-    /* 常驻输入框 & 快捷体感 */
-    .quick-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .pill-btn {
-      background: #f5f5f7;
-      border: 1px solid transparent;
+    .note-item {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 14px;
       color: var(--text);
-      border-radius: 999px;
-      padding: 6px 13px;
-      font-size: 13px;
-      cursor: pointer;
+      border-left: 2.5px solid rgba(15, 98, 254, 0.4);
+      word-break: break-word;
     }
-    .pill-btn.active {
+
+    .note-item.fresh {
+      animation: noteSlideIn 0.55s var(--ease) forwards;
+    }
+
+    @keyframes noteSlideIn {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.985); background: #dbeafe; }
+      55% { opacity: 1; transform: translateY(0) scale(1); background: #eef4ff; }
+      100% { opacity: 1; transform: translateY(0) scale(1); background: var(--surface-soft); }
+    }
+
+    /* 滑动底座控件（体感 & 周天数） */
+    .seg-track {
+      position: relative;
+      display: grid;
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(17, 19, 24, 0.04);
+    }
+
+    .seg-track.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-track.cols-7 { grid-template-columns: repeat(7, 1fr); }
+
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 9px;
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(17, 19, 24, 0.09);
+      transition: transform 0.28s var(--ease), opacity 0.2s ease, width 0.28s var(--ease);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .seg-track.cols-7 .seg-thumb {
+      width: calc((100% - 8px) / 7);
       background: var(--text);
-      color: #fff;
     }
+
+    .seg-track.cols-3 .seg-thumb {
+      width: calc((100% - 8px) / 3);
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      color: var(--sub);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 0;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.14s var(--ease);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-btn:active { transform: scale(0.94); }
+    .seg-btn.active { color: var(--text); font-weight: 650; }
+    .seg-track.cols-7 .seg-btn.active { color: #ffffff; }
+
+    /* 输入栏 */
     .input-row {
       display: flex;
       gap: 8px;
+      align-items: center;
     }
-    .input-row input {
+
+    .text-input {
+      width: 100%;
       flex: 1;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10.5px 13px;
       font-size: 14px;
-      background: #fff;
+      color: var(--text);
+      background: var(--surface);
       outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .input-row input:focus { border-color: var(--accent); }
-    .send-btn {
+
+    .text-input::placeholder { color: #9aa1ab; }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 98, 254, 0.11);
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       background: var(--text);
       color: #fff;
       border: none;
-      border-radius: 12px;
+      border-radius: var(--radius-sm);
       padding: 0 16px;
-      font-size: 14px;
+      height: 41px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s var(--ease), background 0.22s ease, opacity 0.2s ease;
     }
-    .status-msg {
+
+    .primary-btn:active { transform: scale(0.95); }
+    .primary-btn:disabled { opacity: 0.6; cursor: default; }
+    .primary-btn.done { background: var(--green); }
+
+    .status-line {
       font-size: 12px;
-      color: var(--green);
-      margin-top: 6px;
-      min-height: 16px;
-    }
-
-    /* 昨日三段式闭环文本 */
-    .closure-line {
-      font-size: 14.5px;
-      color: var(--text);
-      margin-bottom: 10px;
-    }
-    .closure-meta {
-      font-size: 13px;
-      color: var(--sub);
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-    }
-
-    /* 大概规律（Day 1 直接浮出，Day 2+ 自动收起） */
-    .routine-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--sub);
-      margin-bottom: 4px;
-    }
-    .field input {
-      width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 14px;
-    }
-    .save-outline-btn {
-      width: 100%;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: none;
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* 底部折叠档案 */
-    details.drawer {
-      background: var(--card);
-      border-radius: 16px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(0,0,0,0.04);
-      overflow: hidden;
-    }
-    details.drawer summary {
-      padding: 14px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      list-style: none;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 17px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
-    details.drawer summary::after {
-      content: "展开";
-      font-size: 12px;
+
+    .status-line .ok { color: var(--green); font-weight: 500; }
+    .status-line .err { color: var(--danger); font-weight: 500; }
+
+    /* 内嵌双滚轮时间选择器 */
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
       color: var(--sub);
-      font-weight: 400;
     }
-    details.drawer[open] summary::after { content: "收起"; }
+
+    .window-preview {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wheel-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .wheel-dash {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      height: 114px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .wheel-selection {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--surface);
+      box-shadow: 0 1px 4px rgba(17, 19, 24, 0.08);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wheel-mask {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(246, 247, 249, 0.92) 0%,
+        rgba(246, 247, 249, 0) 34%,
+        rgba(246, 247, 249, 0) 66%,
+        rgba(246, 247, 249, 0.92) 100%
+      );
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .wheel-scroller {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 38px 0;
+      touch-action: pan-y;
+    }
+
+    .wheel-scroller::-webkit-scrollbar { display: none; }
+
+    .wheel-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 38px;
+      border: none;
+      background: transparent;
+      scroll-snap-align: center;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: color 0.16s ease, transform 0.16s ease, font-weight 0.16s ease;
+    }
+
+    .wheel-item.is-active {
+      color: var(--text);
+      font-weight: 700;
+      transform: scale(1.04);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .soft-save-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(15, 98, 254, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 10.5px;
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease), background 0.2s ease, color 0.2s ease;
+    }
+
+    .soft-save-btn:active { transform: scale(0.97); }
+    .soft-save-btn.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(22, 163, 74, 0.2);
+    }
+
+    /* 平滑折叠抽屉 */
+    .drawer {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(17, 19, 24, 0.025);
+      overflow: hidden;
+    }
+
+    .drawer-trigger {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      transition: background 0.18s ease;
+    }
+
+    .drawer-trigger:active { background: var(--surface-soft); }
+
+    .drawer-trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sub);
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chevron {
+      color: var(--muted);
+      transition: transform 0.3s var(--ease);
+      display: inline-flex;
+    }
+
+    .drawer.open .chevron {
+      transform: rotate(180deg);
+    }
+
+    .drawer-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.36s var(--ease);
+    }
+
+    .drawer.open .drawer-content {
+      grid-template-rows: 1fr;
+    }
+
+    .drawer-inner {
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.28s ease, transform 0.32s var(--ease);
+    }
+
+    .drawer.open .drawer-inner {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .drawer-body {
       padding: 14px 18px 18px;
       border-top: 1px solid var(--border);
-      font-size: 14px;
     }
-    .date-picker {
-      background: #f5f5f7;
-      border: 1px solid var(--border);
+
+    /* 记忆列表 */
+    .mem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mem-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      max-height: 160px;
+      overflow: hidden;
+      transition: opacity 0.26s ease, transform 0.26s var(--ease), max-height 0.32s var(--ease), padding 0.32s var(--ease), margin 0.32s var(--ease);
+    }
+
+    .mem-item.removing {
+      opacity: 0;
+      transform: translateX(14px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin: 0;
+    }
+
+    .mem-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mem-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .mem-type {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .mem-type.profile { background: var(--accent-soft); color: var(--accent); }
+    .mem-type.routine { background: var(--green-soft); color: var(--green); }
+    .mem-type.exception { background: var(--amber-soft); color: var(--amber); }
+
+    .mem-pattern {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mem-desc {
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .icon-del-btn {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
       border-radius: 8px;
-      padding: 4px 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.14s var(--ease);
+    }
+
+    .icon-del-btn:hover { background: rgba(220, 38, 38, 0.08); color: var(--danger); }
+    .icon-del-btn:active { transform: scale(0.9); }
+
+    .empty-note {
       font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* 历史数据与报告 */
+    .archive-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       margin-bottom: 12px;
     }
-    .metrics-row {
+
+    .date-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px 28px 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' viewBox='0 0 24 24' stroke='%23646a73' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+    }
+
+    .mini-metrics {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-bottom: 14px;
     }
-    .mini-metric {
-      background: #f8f9fb;
-      border-radius: 10px;
+
+    .mini-card {
+      background: var(--surface-soft);
+      border-radius: 12px;
       padding: 10px 6px;
       text-align: center;
     }
-    .mini-metric .k { font-size: 11px; color: var(--sub); }
-    .mini-metric .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
-    .report-md p { margin-bottom: 10px; font-size: 14px; color: #333; }
-    .report-md h2, .report-md h3 { font-size: 15px; margin: 14px 0 6px; }
-    .report-md ul { margin: 6px 0 10px 18px; }
+
+    .mini-card .k { font-size: 11px; color: var(--muted); }
+    .mini-card .v {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .report-body {
+      font-size: 14px;
+      color: #2c313a;
+      line-height: 1.72;
+      transition: opacity 0.22s ease;
+    }
+
+    .report-body.fading { opacity: 0.25; }
+    .report-body p { margin-bottom: 10px; }
+    .report-body h3 { font-size: 14.5px; margin: 14px 0 6px; color: var(--text); }
+    .report-body ul, .report-body ol { margin: 6px 0 12px 18px; }
+    .report-body li { margin-bottom: 5px; }
+    .report-body strong { color: var(--text); font-weight: 650; }
+
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 20px;
+      padding-bottom: 6px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>健身小助手</h1>
-    <div class="today-label" id="headerDate">--</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>健身小助手</h1>
+        <span class="model-chip">
+          <span class="dot" id="headerDot"></span>
+          Gemini 4 Hydrogen
+        </span>
+      </div>
+      <div class="date-label" id="headerDate">--</div>
+    </div>
   </header>
 
-  <!-- 今天（正在进行）：常驻随手记，不提前出最终结论 -->
-  <section class="card" id="todayCard">
-    <div class="card-head">
-      <span id="todayTitle">今天</span>
-      <span class="tag" id="dayModeTag">记录中</span>
-    </div>
-    <div class="lead-text" id="todayLead">正在读取...</div>
-
-    <div class="notes-log" id="todayNotesLog"></div>
-
-    <div class="quick-pills" id="feelPills">
-      <button class="pill-btn" data-feel="状态很好" onclick="pickFeel(this)">状态很好</button>
-      <button class="pill-btn" data-feel="正常" onclick="pickFeel(this)">正常</button>
-      <button class="pill-btn" data-feel="很累" onclick="pickFeel(this)">很累</button>
+  <main class="container">
+    <!-- 骨架屏 -->
+    <div class="skeleton-stack" id="skeleton">
+      <div class="skel hero"></div>
+      <div class="skel card"></div>
+      <div class="skel bar"></div>
+      <div class="skel bar"></div>
     </div>
 
-    <div class="input-row">
-      <input type="text" id="todayInput" placeholder="随时记一句：练了啥、几点动、昨晚没睡好..." />
-      <button class="send-btn" onclick="appendTodayNote()">记下</button>
-    </div>
-    <div class="status-msg" id="todayStatus"></div>
-  </section>
+    <!-- 主内容 -->
+    <div id="app" style="display:none;">
+      <!-- 深炭黑 AI 主卡 -->
+      <section class="hero-card reveal" id="heroCard" style="animation-delay:0ms;">
+        <div class="hero-top">
+          <div class="hero-eyebrow">
+            <span class="dot" id="heroDot"></span>
+            <span id="heroStatusText">等待首次结算</span>
+          </div>
+          <span class="hero-badge" id="heroBadge">Day 1</span>
+        </div>
+        <div class="hero-headline" id="heroHeadline">--</div>
+        <div class="hero-chain" id="heroChain" style="display:none;"></div>
+        <div class="hero-metrics" id="heroMetrics" style="display:none;"></div>
+        <div class="hero-summary" id="heroSummary"></div>
+        <div class="hero-foot">
+          <span id="heroModelFoot">由 Gemini 4 Hydrogen 结合生理数据、生活记录与动态记忆分析</span>
+          <button type="button" class="hero-link-btn" id="heroActionBtn" style="display:none;" onclick="openLatestReport()">完整判断</button>
+        </div>
+      </section>
 
-  <!-- 昨天（已结算）：昨早底子 + 昨天事件 + 今早结果 -->
-  <section class="card" id="yesterdayCard" style="display:none;">
-    <div class="card-head">
-      <span id="yesterdayTitle">昨天结算</span>
-      <span class="tag" id="yesterdayTag">已对齐</span>
-    </div>
-    <div class="closure-line" id="yesterdayClosure"></div>
-    <div class="closure-meta" id="yesterdaySummary"></div>
-  </section>
+      <!-- 今天（进行中） -->
+      <section class="card reveal" id="todayCard" style="animation-delay:65ms;">
+        <div class="card-head">
+          <span class="card-title">今天</span>
+          <span class="pill-tag live" id="todayTag">进行中</span>
+        </div>
+        <div class="baseline-line" id="todayBaseline" style="display:none;"></div>
 
-  <!-- Day 1 浮在首屏的大概规律（第 2 天起自动收进底部） -->
-  <section class="card" id="day1RoutineCard" style="display:none;">
-    <div class="card-head">
-      <span>先填一次大概规律</span>
-      <span class="tag">只设这一次</span>
-    </div>
-    <div id="routineFormMount"></div>
-  </section>
+        <div class="prompt-bubble" id="aiPromptBox" style="display:none;">
+          <span class="prompt-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+            </svg>
+          </span>
+          <span id="aiPromptText"></span>
+        </div>
 
-  <!-- 底部折叠：Day 2+ 的大概规律设置 -->
-  <details class="drawer" id="routineDrawer" style="display:none;">
-    <summary>大概规律设置</summary>
-    <div class="drawer-body" id="routineDrawerMount"></div>
-  </details>
+        <div class="notes-log" id="todayNotesLog"></div>
 
-  <!-- 底部折叠：历史数据与完整日报 -->
-  <details class="drawer" id="archiveDrawer">
-    <summary>历史数据与完整报告</summary>
-    <div class="drawer-body">
-      <select id="dateSelect" class="date-picker" onchange="renderArchive()"></select>
-      <div class="metrics-row" id="rawMetricsRow"></div>
-      <div class="report-md" id="fullReportBody">暂无报告</div>
+        <div class="seg-track cols-3" id="feelTrack">
+          <div class="seg-thumb" id="feelThumb"></div>
+          <button type="button" class="seg-btn" data-feel="状态很好" onclick="pickFeel(this)">状态很好</button>
+          <button type="button" class="seg-btn" data-feel="正常" onclick="pickFeel(this)">正常</button>
+          <button type="button" class="seg-btn" data-feel="很累" onclick="pickFeel(this)">很累</button>
+        </div>
+
+        <div class="input-row">
+          <input type="text" class="text-input" id="todayInput" placeholder="随时记一句：干了啥、几点动、睡得怎么样..." enterkeyhint="send" />
+          <button type="button" class="primary-btn" id="todaySendBtn" onclick="appendTodayNote()">记下</button>
+        </div>
+        <div class="status-line">
+          <span id="todayStatus">明早连同手表数据交给 Gemini 4 Hydrogen 结算</span>
+        </div>
+      </section>
+
+      <!-- Day 1 冷启动常驻的大概规律 -->
+      <section class="card reveal" id="day1RoutineCard" style="display:none; animation-delay:130ms;">
+        <div class="card-head">
+          <span class="card-title">先设一次大概规律</span>
+          <span class="pill-tag">无需打字</span>
+        </div>
+        <div id="day1RoutineMount"></div>
+      </section>
+
+      <!-- 正常循环后收纳的大概规律抽屉 -->
+      <div class="drawer reveal" id="routineDrawer" style="display:none; animation-delay:130ms;">
+        <button type="button" class="drawer-trigger" onclick="toggleDrawer('routineDrawer')">
+          <span class="drawer-trigger-left">大概规律设置</span>
+          <span class="chevron" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </span>
+        </button>
+        <div class="drawer-content">
+          <div class="drawer-inner">
+            <div class="drawer-body" id="routineDrawerMount"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 已了解的你（ai_memories） -->
+      <div class="drawer reveal" id="memoryDrawer" style="animation-delay:190ms;">
+        <button type="button" class="drawer-trigger" onclick="toggleDrawer('memoryDrawer')">
+          <span class="drawer-trigger-left">
+            AI 已了解的你
+            <span class="count-badge" id="memoryCount">0</span>
+          </span>
+          <span class="chevron" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </span>
+        </button>
+        <div class="drawer-content">
+          <div class="drawer-inner">
+            <div class="drawer-body">
+              <div class="mem-list" id="memoryList"></div>
+              <div class="status-line" style="margin-top:8px;"><span id="memoryStatus"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 历史数据与完整报告 -->
+      <div class="drawer reveal" id="archiveDrawer" style="animation-delay:250ms;">
+        <button type="button" class="drawer-trigger" onclick="toggleDrawer('archiveDrawer')">
+          <span class="drawer-trigger-left">历史数据与完整报告</span>
+          <span class="chevron" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </span>
+        </button>
+        <div class="drawer-content">
+          <div class="drawer-inner">
+            <div class="drawer-body">
+              <div class="archive-head">
+                <select id="dateSelect" class="date-select" onchange="renderArchive(true)"></select>
+                <span class="pill-tag">Gemini 4 Hydrogen</span>
+              </div>
+              <div class="mini-metrics" id="rawMetricsRow"></div>
+              <div class="report-body" id="fullReportBody">暂无完整报告</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>每天泰国时间 08:00–12:00 静默巡检 · 数据同步至 Supabase</footer>
     </div>
-  </details>
+  </main>
 
   <script>
     const SUPABASE_URL = "https://gbgkztqhntbktmslgcbe.supabase.co";
     const SUPABASE_KEY = "sb_publishable_cqItWRBqinihXtO6yvcOpw_U7IBu4OJ";
-    const headers = {
+    const HEADERS = {
       "apikey": SUPABASE_KEY,
       "Authorization": `Bearer ${SUPABASE_KEY}`,
       "Content-Type": "application/json"
     };
 
-    const TODAY = new Date().toISOString().slice(0, 10);
-    let vitalsList = [];
-    let reportsMap = {};
-    let contextMap = {};
-    let selectedFeel = "";
+    const WHEEL_ITEM_H = 38;
+    const TIME_SLOTS = [];
+    for (let h = 0; h < 24; h++) {
+      const hh = String(h).padStart(2, "0");
+      TIME_SLOTS.push(`${hh}:00`, `${hh}:30`);
+    }
 
-    function getRoutineFormHTML() {
-      return `
-        <div class="routine-row">
-          <div class="field">
-            <label>平时大概几点运动</label>
-            <input type="text" id="workoutWindow" placeholder="16:30-18:00" />
-          </div>
-          <div class="field">
-            <label>一周大概练几天</label>
-            <input type="number" id="daysPerWeek" min="1" max="7" placeholder="4" />
-          </div>
-        </div>
-        <div class="field" style="margin-bottom:10px;">
-          <label>备注（可选）</label>
-          <input type="text" id="routineNote" placeholder="胸肩背+弹跳，每周2-3次篮球，不吃早餐" />
-        </div>
-        <button class="save-outline-btn" onclick="saveRoutine()">保存</button>
-        <div class="status-msg" id="routineStatus"></div>
-      `;
+    const STATUS_LABEL = {
+      measured: { text: "已对齐", cls: "hero-badge" },
+      inferred_routine: { text: "惯例推断", cls: "hero-badge" },
+      manual_estimated: { text: "估算", cls: "hero-badge est" },
+      context_imputed: { text: "双向推断", cls: "hero-badge est" }
+    };
+
+    const MEM_TYPE_LABEL = {
+      profile: "背景",
+      routine: "惯例",
+      exception: "例外"
+    };
+
+    function getBangkokToday() {
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Bangkok",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const m = {};
+        parts.forEach(p => { m[p.type] = p.value; });
+        return `${m.year}-${m.month}-${m.day}`;
+      } catch {
+        return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function renderMarkdown(md) {
-      if (!md) return "<p>当日暂无完整报告。</p>";
-      let html = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      html = html.replace(/^### (.*$)/gim, "<h3>$1</h3>");
-      html = html.replace(/^## (.*$)/gim, "<h2>$1</h2>");
-      html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-      return html.split("\n").filter(Boolean).map(line => {
-        const t = line.trim();
-        if (t.startsWith("<h")) return t;
-        if (/^(\*|-|\d+\.)\s+/.test(t)) return "<li>" + t.replace(/^(\*|-|\d+\.)\s+/, "") + "</li>";
-        return "<p>" + t + "</p>";
-      }).join("");
+      if (!md) return `<p class="empty-note">当日暂无完整报告。</p>`;
+      const escaped = escapeHtml(md).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      const lines = escaped.split("\n");
+      const out = [];
+      let listType = null;
+
+      function closeList() {
+        if (listType) {
+          out.push(listType === "ol" ? "</ol>" : "</ul>");
+          listType = null;
+        }
+      }
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) {
+          closeList();
+          continue;
+        }
+        if (/^#{1,3}\s+/.test(line)) {
+          closeList();
+          out.push(`<h3>${line.replace(/^#{1,3}\s+/, "")}</h3>`);
+        } else if (/^(\*|-)\s+/.test(line)) {
+          if (listType !== "ul") { closeList(); out.push("<ul>"); listType = "ul"; }
+          out.push(`<li>${line.replace(/^(\*|-)\s+/, "")}</li>`);
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (listType !== "ol") { closeList(); out.push("<ol>"); listType = "ol"; }
+          out.push(`<li>${line.replace(/^\d+\.\s+/, "")}</li>`);
+        } else {
+          closeList();
+          out.push(`<p>${line}</p>`);
+        }
+      }
+      closeList();
+      return out.join("");
+    }
+
+    function extractHeroSummary(md) {
+      if (!md) return "";
+      const plain = md
+        .replace(/#{1,3}\s*/g, "")
+        .replace(/\*\*/g, "")
+        .replace(/\r/g, "");
+      const cutAtSecond = plain.split(/\n\s*2\.\s*/)[0] || plain;
+      const cleaned = cutAtSecond
+        .replace(/^\s*1\.\s*(核心因果结论[：:\s]*)?/i, "")
+        .replace(/\n+/g, " ")
+        .trim();
+      return cleaned.length > 180 ? cleaned.slice(0, 180) + "…" : cleaned;
+    }
+
+    function parseWindow(winStr) {
+      const m = String(winStr || "").match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/);
+      if (!m) return ["16:30", "18:00"];
+      const snap = (hh, mm) => {
+        const h = Math.max(0, Math.min(23, Number(hh)));
+        const r = Number(mm) >= 15 && Number(mm) < 45 ? "30" : "00";
+        const adjH = Number(mm) >= 45 ? (h + 1) % 24 : h;
+        return `${String(adjH).padStart(2, "0")}:${r}`;
+      };
+      return [snap(m[1], m[2]), snap(m[3], m[4])];
+    }
+
+    const TODAY = getBangkokToday();
+    let vitalsList = [];
+    let reportsMap = {};
+    let contextMap = {};
+    let memoriesList = [];
+    let existingRoutineId = null;
+    let todayCtxExists = false;
+    let selectedFeel = "";
+    let selectedStart = "16:30";
+    let selectedEnd = "18:00";
+    let selectedDays = 4;
+    let heroVitalDate = "";
+
+    function getRoutineFormHTML() {
+      return `
+        <div class="field-label-row">
+          <span class="field-label">平时大概几点运动</span>
+          <span class="window-preview" id="windowPreview">${selectedStart} – ${selectedEnd}</span>
+        </div>
+        <div class="wheel-pair">
+          <div class="wheel-wrap">
+            <div class="wheel-selection"></div>
+            <div class="wheel-mask"></div>
+            <div class="wheel-scroller" id="startWheel" aria-label="开始时间"></div>
+          </div>
+          <span class="wheel-dash">至</span>
+          <div class="wheel-wrap">
+            <div class="wheel-selection"></div>
+            <div class="wheel-mask"></div>
+            <div class="wheel-scroller" id="endWheel" aria-label="结束时间"></div>
+          </div>
+        </div>
+
+        <div class="field-label-row">
+          <span class="field-label">一周大概练几天</span>
+        </div>
+        <div class="seg-track cols-7" id="daysTrack">
+          <div class="seg-thumb" id="dayThumb"></div>
+          ${[1,2,3,4,5,6,7].map(d => `<button type="button" class="seg-btn" data-day="${d}" onclick="pickDays(${d})">${d}</button>`).join("")}
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="field-label-row" style="margin-bottom:6px;">
+            <span class="field-label">补充备注（可不填）</span>
+          </div>
+          <input type="text" class="text-input" id="routineNote" placeholder="例如：打球会摘表 / 右膝偶尔酸 / 下午喝咖啡" />
+          <div class="field-hint">不填完全不影响使用。AI 主要靠你的随手记和回复慢慢了解你，这里只建议补它光看手表猜不到的事（旧伤、摘表习惯、咖啡因等）。</div>
+        </div>
+
+        <button type="button" class="soft-save-btn" id="routineSaveBtn" onclick="saveRoutine()">保存大概规律</button>
+        <div class="status-line"><span id="routineStatus"></span></div>
+      `;
+    }
+
+    function highlightWheel(scroller, idx) {
+      scroller.querySelectorAll(".wheel-item").forEach((el, i) => {
+        el.classList.toggle("is-active", i === idx);
+      });
+    }
+
+    function wireWheel(scroller, initialValue, onChange) {
+      scroller.innerHTML = TIME_SLOTS.map(t => `<button type="button" class="wheel-item" data-val="${t}">${t}</button>`).join("");
+      let timer = null;
+
+      scroller.querySelectorAll(".wheel-item").forEach((btn, idx) => {
+        btn.addEventListener("click", () => {
+          scroller.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: "smooth" });
+          highlightWheel(scroller, idx);
+          onChange(TIME_SLOTS[idx]);
+        });
+      });
+
+      scroller.addEventListener("scroll", () => {
+        const idx = Math.max(0, Math.min(TIME_SLOTS.length - 1, Math.round(scroller.scrollTop / WHEEL_ITEM_H)));
+        highlightWheel(scroller, idx);
+        clearTimeout(timer);
+        timer = setTimeout(() => onChange(TIME_SLOTS[idx]), 55);
+      }, { passive: true });
+
+      setWheelValue(scroller, initialValue);
+    }
+
+    function setWheelValue(scroller, value) {
+      if (!scroller) return;
+      const idx = Math.max(0, TIME_SLOTS.indexOf(value));
+      scroller.scrollTop = idx * WHEEL_ITEM_H;
+      highlightWheel(scroller, idx);
+    }
+
+    function syncWheelsPosition() {
+      setWheelValue(document.getElementById("startWheel"), selectedStart);
+      setWheelValue(document.getElementById("endWheel"), selectedEnd);
+    }
+
+    function updateWindowPreview() {
+      const el = document.getElementById("windowPreview");
+      if (el) el.innerText = `${selectedStart} – ${selectedEnd}`;
+    }
+
+    function pickDays(d) {
+      selectedDays = Math.max(1, Math.min(7, Number(d) || 4));
+      const thumb = document.getElementById("dayThumb");
+      if (thumb) {
+        thumb.style.opacity = "1";
+        thumb.style.transform = `translateX(${(selectedDays - 1) * 100}%)`;
+      }
+      document.querySelectorAll("#daysTrack .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.day) === selectedDays);
+      });
+    }
+
+    function animateNumber(el, target, suffix = "") {
+      if (!el) return;
+      if (target == null || Number.isNaN(Number(target))) {
+        el.innerHTML = `--`;
+        return;
+      }
+      const end = Number(target);
+      const startTime = performance.now();
+      const duration = 520;
+      const uHtml = suffix ? `<span class="u">${suffix}</span>` : "";
+
+      function tick(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.innerHTML = `${Math.round(end * eased)}${uHtml}`;
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function updateFeelThumb() {
+      const thumb = document.getElementById("feelThumb");
+      const activeBtn = document.querySelector("#feelTrack .seg-btn.active");
+      if (!thumb) return;
+      if (!activeBtn) {
+        thumb.style.opacity = "0";
+        return;
+      }
+      const btns = Array.from(document.querySelectorAll("#feelTrack .seg-btn"));
+      const idx = btns.indexOf(activeBtn);
+      thumb.style.opacity = "1";
+      thumb.style.transform = `translateX(${idx * 100}%)`;
+    }
+
+    function toggleDrawer(id, forceOpen) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !el.classList.contains("open");
+      el.classList.toggle("open", shouldOpen);
+      if (id === "routineDrawer" && shouldOpen) {
+        requestAnimationFrame(() => {
+          syncWheelsPosition();
+          setTimeout(syncWheelsPosition, 200);
+        });
+      }
+    }
+
+    function openLatestReport() {
+      if (!heroVitalDate) return;
+      const idx = vitalsList.findIndex(v => v.date === heroVitalDate);
+      if (idx >= 0) {
+        document.getElementById("dateSelect").value = String(idx);
+        renderArchive(false);
+      }
+      toggleDrawer("archiveDrawer", true);
+      setTimeout(() => {
+        document.getElementById("archiveDrawer").scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
     }
 
     async function init() {
       document.getElementById("headerDate").innerText = TODAY;
 
-      const [vRes, rRes, cRes, rtRes] = await Promise.all([
-        fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=30`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/daily_reports?order=date.desc&limit=30`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/daily_context?order=date.desc&limit=30`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/user_routine?order=updated_at.desc&limit=1`, { headers })
-      ]);
+      const todayInput = document.getElementById("todayInput");
+      todayInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          appendTodayNote();
+        }
+      });
 
-      vitalsList = vRes.ok ? await vRes.json() : [];
-      const reports = rRes.ok ? await rRes.json() : [];
-      const contexts = cRes.ok ? await cRes.json() : [];
-      const routines = rtRes.ok ? await rtRes.json() : [];
+      window.addEventListener("resize", updateFeelThumb);
 
-      reportsMap = {};
-      (reports || []).forEach(r => reportsMap[r.date] = r.report_text);
-      contextMap = {};
-      (contexts || []).forEach(c => contextMap[c.date] = c);
+      try {
+        const [vRes, rRes, cRes, rtRes, mRes] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=30`, { headers: HEADERS }),
+          fetch(`${SUPABASE_URL}/rest/v1/daily_reports?order=date.desc&limit=30`, { headers: HEADERS }),
+          fetch(`${SUPABASE_URL}/rest/v1/daily_context?order=date.desc&limit=30`, { headers: HEADERS }),
+          fetch(`${SUPABASE_URL}/rest/v1/user_routine?order=updated_at.desc&limit=1`, { headers: HEADERS }),
+          fetch(`${SUPABASE_URL}/rest/v1/ai_memories?active=eq.true&order=created_at.desc&limit=50`, { headers: HEADERS })
+        ]);
 
-      const isColdStart = vitalsList.length <= 1;
+        vitalsList = vRes.ok ? await vRes.json() : [];
+        const reports = rRes.ok ? await rRes.json() : [];
+        const contexts = cRes.ok ? await cRes.json() : [];
+        const routines = rtRes.ok ? await rtRes.json() : [];
+        memoriesList = mRes.ok ? await mRes.json() : [];
 
-      // 挂载大概规律表单（Day 1 放首屏，Day 2+ 收进折叠区）
+        reportsMap = {};
+        (reports || []).forEach(r => { reportsMap[r.date] = r.report_text; });
+        contextMap = {};
+        (contexts || []).forEach(c => { contextMap[c.date] = c; });
+        todayCtxExists = Boolean(contextMap[TODAY]);
+
+        if (routines && routines.length > 0) {
+          const rt = routines[0];
+          existingRoutineId = rt.id ?? null;
+          const [s, e] = parseWindow(rt.workout_window);
+          selectedStart = s;
+          selectedEnd = e;
+          selectedDays = Math.max(1, Math.min(7, Number(rt.days_per_week) || 4));
+        }
+
+        const isColdStart = vitalsList.length <= 1;
+
+        if (isColdStart) {
+          document.getElementById("day1RoutineCard").style.display = "block";
+          document.getElementById("routineDrawer").style.display = "none";
+          document.getElementById("day1RoutineMount").innerHTML = getRoutineFormHTML();
+        } else {
+          document.getElementById("day1RoutineCard").style.display = "none";
+          document.getElementById("routineDrawer").style.display = "block";
+          document.getElementById("routineDrawerMount").innerHTML = getRoutineFormHTML();
+        }
+
+        wireWheel(document.getElementById("startWheel"), selectedStart, (val) => {
+          selectedStart = val;
+          updateWindowPreview();
+        });
+        wireWheel(document.getElementById("endWheel"), selectedEnd, (val) => {
+          selectedEnd = val;
+          updateWindowPreview();
+        });
+        pickDays(selectedDays);
+
+        if (routines && routines.length > 0) {
+          const noteEl = document.getElementById("routineNote");
+          if (noteEl) noteEl.value = routines[0].note || "";
+        }
+
+        renderHero(isColdStart);
+        renderToday(isColdStart);
+        renderMemories();
+        initArchive();
+
+        document.getElementById("skeleton").style.display = "none";
+        document.getElementById("app").style.display = "block";
+
+        requestAnimationFrame(() => {
+          updateFeelThumb();
+          if (isColdStart) syncWheelsPosition();
+          triggerHeroMetricAnimations();
+        });
+      } catch (err) {
+        document.getElementById("skeleton").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        document.getElementById("heroHeadline").innerText = "读取数据时出了点问题";
+        document.getElementById("heroSummary").innerText = "稍后下拉刷新再试，或检查网络是否能访问 Supabase。";
+      }
+    }
+
+    let pendingHeroStats = null;
+
+    function triggerHeroMetricAnimations() {
+      if (!pendingHeroStats) return;
+      const { sleep, battery, rhr } = pendingHeroStats;
+      animateNumber(document.getElementById("heroSleepVal"), sleep);
+      animateNumber(document.getElementById("heroBatteryVal"), battery);
+      animateNumber(document.getElementById("heroRhrVal"), rhr, "bpm");
+
+      setTimeout(() => {
+        const sBar = document.getElementById("heroSleepBar");
+        const bBar = document.getElementById("heroBatteryBar");
+        const rBar = document.getElementById("heroRhrBar");
+        if (sBar) sBar.style.width = sleep != null ? `${Math.min(100, Math.max(0, sleep))}%` : "0%";
+        if (bBar) bBar.style.width = battery != null ? `${Math.min(100, Math.max(0, battery))}%` : "0%";
+        if (rBar) rBar.style.width = rhr != null ? `${Math.min(100, Math.max(10, ((rhr - 35) / 55) * 100))}%` : "0%";
+      }, 90);
+    }
+
+    function renderHero(isColdStart) {
+      const headerDot = document.getElementById("headerDot");
+      const heroDot = document.getElementById("heroDot");
+      const statusText = document.getElementById("heroStatusText");
+      const badge = document.getElementById("heroBadge");
+      const headline = document.getElementById("heroHeadline");
+      const chain = document.getElementById("heroChain");
+      const metrics = document.getElementById("heroMetrics");
+      const summary = document.getElementById("heroSummary");
+      const actionBtn = document.getElementById("heroActionBtn");
+
       if (isColdStart) {
-        document.getElementById("day1RoutineCard").style.display = "block";
-        document.getElementById("routineFormMount").innerHTML = getRoutineFormHTML();
-        document.getElementById("routineDrawer").style.display = "none";
+        headerDot.classList.add("pulsing");
+        heroDot.classList.add("pulsing");
+        statusText.innerText = "待首次结算 · 08:00–12:00 自动巡检";
+        badge.innerText = "Day 1";
+        badge.className = "hero-badge";
+        headline.innerText = "正在攒第一份「身体 × 生活」判断";
+        chain.style.display = "none";
+        metrics.style.display = "none";
+        actionBtn.style.display = "none";
+        const latest = vitalsList[0];
+        const baselineHint = latest && latest.sleep_score != null
+          ? `目前已存有 ${latest.date} 的底子记录（睡眠 ${latest.sleep_score}、静息心率 ${latest.resting_hr ?? "--"}）。`
+          : "";
+        summary.innerText = `${baselineHint}在下面随手记下今天发生的事，明早手表同步完昨晚睡眠和心率后，Gemini 4 Hydrogen 会给出第一份结合现实与数据的判断，并逐步记住你的习惯。`;
+        return;
+      }
+
+      const y = vitalsList[0];
+      const prev = vitalsList[1];
+      heroVitalDate = y.date;
+      const yCtx = contextMap[y.date] || {};
+      const reportRaw = reportsMap[y.date] || "";
+      const isPending = !reportRaw && y.sleep_score == null;
+
+      if (isPending) {
+        headerDot.classList.add("pulsing");
+        heroDot.classList.add("pulsing");
+        statusText.innerText = `${y.date} 数据同步中 · 等待睡眠完成`;
       } else {
-        document.getElementById("day1RoutineCard").style.display = "none";
-        document.getElementById("routineDrawer").style.display = "block";
-        document.getElementById("routineDrawerMount").innerHTML = getRoutineFormHTML();
+        headerDot.classList.remove("pulsing");
+        heroDot.classList.remove("pulsing");
+        statusText.innerText = `${y.date} 已结算`;
       }
 
-      if (routines && routines.length > 0) {
-        const rt = routines[0];
-        document.getElementById("workoutWindow").value = rt.workout_window || "";
-        document.getElementById("daysPerWeek").value = rt.days_per_week || 4;
-        document.getElementById("routineNote").value = rt.note || "";
-      }
+      const stMeta = STATUS_LABEL[yCtx.source_status] || STATUS_LABEL.measured;
+      badge.innerText = reportRaw ? stMeta.text : "待生成";
+      badge.className = stMeta.cls;
 
-      renderToday(isColdStart);
-      if (!isColdStart) renderYesterday();
-      initArchive();
+      headline.innerText = reportRaw ? "昨日因果判断" : "等待今早分析完成";
+
+      const prevNode = prev && prev.body_battery != null ? `前日底子 · 电量 ${prev.body_battery}` : "前日状态平稳";
+      let eventNode = "未手动记录";
+      if (yCtx.user_reply) {
+        const short = yCtx.user_reply.replace(/\n/g, "；").trim();
+        eventNode = short.length > 16 ? `记了「${short.slice(0, 16)}…」` : `记了「${short}」`;
+      } else if (y.anomalies && y.anomalies.length > 0) {
+        eventNode = `${y.anomalies[0].time_range} 心率 ${y.anomalies[0].avg_hr}`;
+      } else if (yCtx.source_status === "context_imputed") {
+        eventNode = "未戴表未记录";
+      }
+      const resNode = y.sleep_score != null ? `今早睡眠 ${y.sleep_score}` : "今早未出睡眠分";
+
+      const arrowSvg = `<span class="chain-arrow" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
+      chain.style.display = "flex";
+      chain.innerHTML = `<span class="chain-node">${escapeHtml(prevNode)}</span>${arrowSvg}<span class="chain-node">${escapeHtml(eventNode)}</span>${arrowSvg}<span class="chain-node">${escapeHtml(resNode)}</span>`;
+
+      metrics.style.display = "grid";
+      metrics.innerHTML = `
+        <div class="hero-stat">
+          <div class="k">睡眠</div>
+          <div class="v" id="heroSleepVal">--</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="heroSleepBar"></div></div>
+        </div>
+        <div class="hero-stat">
+          <div class="k">电量</div>
+          <div class="v" id="heroBatteryVal">--</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="heroBatteryBar"></div></div>
+        </div>
+        <div class="hero-stat">
+          <div class="k">静息心率</div>
+          <div class="v" id="heroRhrVal">--</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="heroRhrBar"></div></div>
+        </div>
+      `;
+      pendingHeroStats = { sleep: y.sleep_score, battery: y.body_battery, rhr: y.resting_hr };
+
+      summary.innerText = reportRaw
+        ? extractHeroSummary(reportRaw)
+        : "今早巡检拿到完整睡眠数据后，这里会展示结合前日底子、你的随手记与动态记忆得出的判断。";
+
+      actionBtn.style.display = reportRaw ? "inline-flex" : "none";
     }
 
     function renderToday(isColdStart) {
+      const todayCtx = contextMap[TODAY] || {};
       const latest = vitalsList[0];
-      const leadEl = document.getElementById("todayLead");
-      const modeTag = document.getElementById("dayModeTag");
+      const tag = document.getElementById("todayTag");
+      const baseEl = document.getElementById("todayBaseline");
+      const promptBox = document.getElementById("aiPromptBox");
+      const promptText = document.getElementById("aiPromptText");
 
-      if (isColdStart) {
-        modeTag.innerText = "Day 1";
-        leadEl.innerText = "今天是新账号记录的第 1 天。随时记下今天干了什么，明早手表同步出昨晚睡眠和静息心率后，就会生成第一份交叉判断。";
-      } else {
-        modeTag.innerText = "进行中";
+      tag.innerText = isColdStart ? "Day 1" : "进行中";
+
+      if (!isColdStart && latest) {
         const parts = [];
-        if (latest.sleep_score != null) parts.push(`昨晚睡眠 ${latest.sleep_score}`);
+        if (latest.sleep_score != null) parts.push(`睡眠 ${latest.sleep_score}`);
         if (latest.body_battery != null) parts.push(`电量 ${latest.body_battery}`);
-        if (latest.resting_hr != null) parts.push(`静息心率 ${latest.resting_hr}`);
-        leadEl.innerText = parts.length
-          ? `今早底子：${parts.join(" / ")}。今天的事随时记在下面，明早结算。`
-          : "今天的事随时记在下面，明早结合手表数据一起结算。";
+        if (latest.resting_hr != null) parts.push(`静息 ${latest.resting_hr} bpm`);
+        if (parts.length) {
+          baseEl.style.display = "block";
+          baseEl.innerText = `今早底子：${parts.join(" · ")}`;
+        }
       }
 
-      const todayCtx = contextMap[TODAY] || {};
+      if (todayCtx.prompt_question && todayCtx.prompt_question.trim()) {
+        promptBox.style.display = "flex";
+        promptText.innerText = todayCtx.prompt_question.trim();
+      } else {
+        promptBox.style.display = "none";
+      }
+
       selectedFeel = todayCtx.subjective_feel || "";
-      document.querySelectorAll(".pill-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.feel === selectedFeel);
+      document.querySelectorAll("#feelTrack .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.feel === selectedFeel);
       });
 
-      renderTodayNotes(todayCtx.user_reply || "");
+      renderTodayNotes(todayCtx.user_reply || "", false);
     }
 
-    function renderTodayNotes(replyStr) {
+    function renderTodayNotes(replyStr, animateLast) {
       const logEl = document.getElementById("todayNotesLog");
       const lines = (replyStr || "").split("\n").map(s => s.trim()).filter(Boolean);
-      logEl.innerHTML = lines.map(l => `<div class="note-item">${l}</div>`).join("");
+      logEl.innerHTML = lines.map((l, idx) => {
+        const cls = animateLast && idx === lines.length - 1 ? "note-item fresh" : "note-item";
+        return `<div class="${cls}">${escapeHtml(l)}</div>`;
+      }).join("");
     }
 
-    function renderYesterday() {
-      const yCard = document.getElementById("yesterdayCard");
-      const y = vitalsList[0];
-      const prev = vitalsList[1];
-      if (!y) return;
-
-      yCard.style.display = "block";
-      document.getElementById("yesterdayTitle").innerText = `${y.date} 结算`;
-      const yCtx = contextMap[y.date] || {};
-      const tag = document.getElementById("yesterdayTag");
-
-      if (yCtx.source_status === "manual_estimated") {
-        tag.innerText = "估算";
-        tag.className = "tag est";
-      } else if (yCtx.source_status === "context_imputed") {
-        tag.innerText = "推断";
-        tag.className = "tag est";
-      } else {
-        tag.innerText = "已对齐";
-        tag.className = "tag";
+    async function persistTodayContext(payload) {
+      if (todayCtxExists) {
+        return fetch(`${SUPABASE_URL}/rest/v1/daily_context?date=eq.${TODAY}`, {
+          method: "PATCH",
+          headers: { ...HEADERS, "Prefer": "return=minimal" },
+          body: JSON.stringify(payload)
+        });
       }
-
-      // 揉成一句有因果的话，不再拆成两张卡片
-      const baseTxt = prev && prev.body_battery != null ? `前一天底子（电量 ${prev.body_battery}）` : "前一天状态平稳";
-      const eventTxt = yCtx.user_reply
-        ? `你记了「${yCtx.user_reply.replace(/\n/g, "；")}」`
-        : (yCtx.inferred_note || (y.anomalies && y.anomalies.length ? `${y.anomalies[0].time_range} 心率升到均 ${y.anomalies[0].avg_hr}` : "全天没有明显高心率波动"));
-      const resParts = [];
-      if (y.sleep_score != null) resParts.push(`睡眠 ${y.sleep_score}`);
-      if (y.resting_hr != null) resParts.push(`静息心率 ${y.resting_hr}`);
-      if (y.body_battery != null) resParts.push(`电量 ${y.body_battery}`);
-      const resTxt = resParts.length ? `今早结果：${resParts.join("、")}` : "今早未测到完整数据";
-
-      document.getElementById("yesterdayClosure").innerText = `${baseTxt} → ${eventTxt} → ${resTxt}。`;
-
-      const rawReport = reportsMap[y.date] || "";
-      document.getElementById("yesterdaySummary").innerText = rawReport
-        ? rawReport.replace(/[#*]/g, "").slice(0, 140) + (rawReport.length > 140 ? "..." : "")
-        : "等待明早定时任务结合三天数据生成判断。";
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/daily_context?on_conflict=date`, {
+        method: "POST",
+        headers: { ...HEADERS, "Prefer": "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({
+          date: TODAY,
+          source_status: "measured",
+          ...payload
+        })
+      });
+      if (res.ok) todayCtxExists = true;
+      return res;
     }
 
-    function pickFeel(btn) {
-      selectedFeel = btn.dataset.feel;
-      document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+    async function pickFeel(btn) {
+      const next = btn.dataset.feel;
+      selectedFeel = selectedFeel === next ? "" : next;
+      document.querySelectorAll("#feelTrack .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.feel === selectedFeel);
+      });
+      updateFeelThumb();
+
+      const statusEl = document.getElementById("todayStatus");
+      try {
+        const res = await persistTodayContext({ subjective_feel: selectedFeel || null });
+        if (res.ok) {
+          contextMap[TODAY] = { ...(contextMap[TODAY] || {}), subjective_feel: selectedFeel || null };
+          statusEl.innerHTML = `<span class="ok">${selectedFeel ? `已记下体感「${escapeHtml(selectedFeel)}」` : "已取消体感标记"}</span>`;
+        }
+      } catch {
+        statusEl.innerHTML = `<span class="err">体感保存失败，稍后再试</span>`;
+      }
     }
 
     async function appendTodayNote() {
       const input = document.getElementById("todayInput");
-      const newLine = input.value.trim();
+      const sendBtn = document.getElementById("todaySendBtn");
       const statusEl = document.getElementById("todayStatus");
-      if (!newLine && !selectedFeel) return;
+      const newLine = input.value.trim();
 
+      if (!newLine) {
+        input.focus();
+        return;
+      }
+
+      sendBtn.disabled = true;
       const existing = (contextMap[TODAY] && contextMap[TODAY].user_reply) || "";
-      const combined = newLine
-        ? (existing ? `${existing}\n${newLine}` : newLine)
-        : existing;
+      const combined = existing ? `${existing}\n${newLine}` : newLine;
 
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/daily_context?on_conflict=date`, {
-        method: "POST",
-        headers: { ...headers, "Prefer": "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({
-          date: TODAY,
-          source_status: "measured",
+      try {
+        const res = await persistTodayContext({
           subjective_feel: selectedFeel || null,
-          user_reply: combined || null
-        })
-      });
-
-      if (res.ok) {
-        contextMap[TODAY] = {
-          ...(contextMap[TODAY] || {}),
-          subjective_feel: selectedFeel,
           user_reply: combined
-        };
-        input.value = "";
-        renderTodayNotes(combined);
-        statusEl.style.color = "var(--green)";
-        statusEl.innerText = "已记下，随时可以继续补。";
-      } else {
-        statusEl.style.color = "#dc2626";
-        statusEl.innerText = "保存失败，稍后再试。";
+        });
+        if (res.ok) {
+          contextMap[TODAY] = {
+            ...(contextMap[TODAY] || {}),
+            subjective_feel: selectedFeel || null,
+            user_reply: combined
+          };
+          input.value = "";
+          renderTodayNotes(combined, true);
+          sendBtn.classList.add("done");
+          sendBtn.innerText = "已记下";
+          statusEl.innerHTML = `<span class="ok">已保留，随时可以继续补充。明早结算会连同记忆一起分析。</span>`;
+          setTimeout(() => {
+            sendBtn.classList.remove("done");
+            sendBtn.innerText = "记下";
+          }, 1200);
+        } else {
+          statusEl.innerHTML = `<span class="err">保存失败，稍后再试。</span>`;
+        }
+      } catch {
+        statusEl.innerHTML = `<span class="err">网络异常，未能保存。</span>`;
+      } finally {
+        sendBtn.disabled = false;
       }
     }
 
     async function saveRoutine() {
-      const workout_window = document.getElementById("workoutWindow").value.trim() || "16:30-18:00";
-      const days_per_week = Number(document.getElementById("daysPerWeek").value || 4);
-      const note = document.getElementById("routineNote").value.trim();
+      const btn = document.getElementById("routineSaveBtn");
       const statusEl = document.getElementById("routineStatus");
+      const noteEl = document.getElementById("routineNote");
+      const payload = {
+        workout_window: `${selectedStart}-${selectedEnd}`,
+        days_per_week: selectedDays,
+        note: noteEl ? noteEl.value.trim() : "",
+        updated_at: new Date().toISOString()
+      };
 
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/user_routine`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ workout_window, days_per_week, note })
-      });
-      if (res.ok) {
-        statusEl.style.color = "var(--green)";
-        statusEl.innerText = "已保存。";
-      } else {
-        statusEl.style.color = "#dc2626";
-        statusEl.innerText = "保存失败。";
+      btn.disabled = true;
+      try {
+        let res;
+        if (existingRoutineId !== null && existingRoutineId !== undefined) {
+          res = await fetch(`${SUPABASE_URL}/rest/v1/user_routine?id=eq.${existingRoutineId}`, {
+            method: "PATCH",
+            headers: { ...HEADERS, "Prefer": "return=minimal" },
+            body: JSON.stringify(payload)
+          });
+        } else {
+          res = await fetch(`${SUPABASE_URL}/rest/v1/user_routine`, {
+            method: "POST",
+            headers: { ...HEADERS, "Prefer": "return=representation" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows[0] && rows[0].id !== undefined) {
+              existingRoutineId = rows[0].id;
+            }
+          }
+        }
+
+        if (res.ok) {
+          btn.classList.add("done");
+          btn.innerText = "已保存";
+          statusEl.innerHTML = `<span class="ok">规律已更新（${selectedStart}–${selectedEnd}，每周 ${selectedDays} 天）。</span>`;
+          setTimeout(() => {
+            btn.classList.remove("done");
+            btn.innerText = "保存大概规律";
+          }, 1400);
+        } else {
+          statusEl.innerHTML = `<span class="err">保存失败，检查权限或稍后再试。</span>`;
+        }
+      } catch {
+        statusEl.innerHTML = `<span class="err">网络异常，未能保存。</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderMemories() {
+      const countEl = document.getElementById("memoryCount");
+      const listEl = document.getElementById("memoryList");
+      countEl.innerText = String(memoriesList.length);
+
+      if (!memoriesList.length) {
+        listEl.innerHTML = `<div class="empty-note">目前还是空白。平时随手记下运动习惯、作息、旧伤或临时事件后，明早 Gemini 4 Hydrogen 会自动提取并沉淀到这里，记错了也可以随时删。</div>`;
+        return;
+      }
+
+      const closeIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+
+      listEl.innerHTML = memoriesList.map(m => {
+        const tKey = ["profile", "routine", "exception"].includes(m.memory_type) ? m.memory_type : "profile";
+        const metaExtra = m.time_pattern || m.date || "";
+        return `
+          <div class="mem-item" id="mem-${m.id}">
+            <div class="mem-main">
+              <div class="mem-meta">
+                <span class="mem-type ${tKey}">${MEM_TYPE_LABEL[tKey]}</span>
+                ${metaExtra ? `<span class="mem-pattern">${escapeHtml(metaExtra)}</span>` : ""}
+              </div>
+              <div class="mem-desc">${escapeHtml(m.description)}</div>
+            </div>
+            <button type="button" class="icon-del-btn" title="删除这条记忆" onclick="deleteMemory(${m.id}, this)">${closeIcon}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function deleteMemory(id, btn) {
+      const statusEl = document.getElementById("memoryStatus");
+      const row = document.getElementById(`mem-${id}`);
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/ai_memories?id=eq.${id}`, {
+          method: "DELETE",
+          headers: { ...HEADERS, "Prefer": "return=minimal" }
+        });
+        if (res.ok) {
+          if (row) row.classList.add("removing");
+          setTimeout(() => {
+            memoriesList = memoriesList.filter(m => m.id !== id);
+            renderMemories();
+          }, 300);
+          statusEl.innerHTML = `<span class="ok">已移除。</span>`;
+          setTimeout(() => { statusEl.innerHTML = ""; }, 1800);
+        } else {
+          btn.disabled = false;
+          statusEl.innerHTML = `<span class="err">删除失败（确认第 1 步权限 SQL 已执行）。</span>`;
+        }
+      } catch {
+        btn.disabled = false;
+        statusEl.innerHTML = `<span class="err">网络异常，未能删除。</span>`;
       }
     }
 
     function initArchive() {
       const select = document.getElementById("dateSelect");
       if (!vitalsList.length) {
-        select.innerHTML = `<option value="">暂无数据</option>`;
+        select.innerHTML = `<option value="">暂无记录</option>`;
+        document.getElementById("rawMetricsRow").innerHTML = "";
+        document.getElementById("fullReportBody").innerHTML = `<p class="empty-note">等待首次自动巡检写入数据。</p>`;
         return;
       }
       select.innerHTML = vitalsList.map((v, i) => `<option value="${i}">${v.date}</option>`).join("");
-      renderArchive();
+      renderArchive(false);
     }
 
-    function renderArchive() {
-      const idx = Number(document.getElementById("dateSelect").value || 0);
+    function renderArchive(withFade) {
+      const select = document.getElementById("dateSelect");
+      const idx = Number(select.value || 0);
       const v = vitalsList[idx];
       if (!v) return;
-      const hrvText = v.hrv_status === "UNKNOWN" ? "建立中" : (v.hrv_status || "--");
-      document.getElementById("rawMetricsRow").innerHTML = `
-        <div class="mini-metric"><div class="k">睡眠</div><div class="v">${v.sleep_score ?? "--"}</div></div>
-        <div class="mini-metric"><div class="k">电量</div><div class="v">${v.body_battery ?? "--"}</div></div>
-        <div class="mini-metric"><div class="k">静息心率</div><div class="v">${v.resting_hr ?? "--"}</div></div>
-        <div class="mini-metric"><div class="k">HRV</div><div class="v" style="font-size:13px;">${hrvText}</div></div>
-      `;
-      document.getElementById("fullReportBody").innerHTML = renderMarkdown(reportsMap[v.date] || "");
+
+      const bodyEl = document.getElementById("fullReportBody");
+      const apply = () => {
+        const hrvText = v.hrv_status === "UNKNOWN" ? "建立中" : (v.hrv_status || "--");
+        document.getElementById("rawMetricsRow").innerHTML = `
+          <div class="mini-card"><div class="k">睡眠</div><div class="v">${v.sleep_score ?? "--"}</div></div>
+          <div class="mini-card"><div class="k">电量</div><div class="v">${v.body_battery ?? "--"}</div></div>
+          <div class="mini-card"><div class="k">静息心率</div><div class="v">${v.resting_hr ?? "--"}</div></div>
+          <div class="mini-card"><div class="k">HRV</div><div class="v" style="font-size:13px;">${escapeHtml(hrvText)}</div></div>
+        `;
+        bodyEl.innerHTML = renderMarkdown(reportsMap[v.date] || "");
+        bodyEl.classList.remove("fading");
+      };
+
+      if (withFade) {
+        bodyEl.classList.add("fading");
+        setTimeout(apply, 140);
+      } else {
+        apply();
+      }
     }
 
     init();
