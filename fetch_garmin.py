@@ -1,4 +1,5 @@
 import os
+import sys
 import datetime
 from collections import defaultdict
 import requests
@@ -24,11 +25,21 @@ headers = {
 }
 upsert_headers = {**headers, "Prefer": "resolution=merge-duplicates,return=minimal"}
 
-print(f"正在登录 Garmin，抓取 {yesterday} 的生理数据...")
+# 2. 防重复锁：先查 Supabase 是否已抓到昨天的睡眠分数，有了就直接退出不登录 Garmin
+check_res = requests.get(
+    f"{supabase_url}/rest/v1/daily_vitals?date=eq.{yesterday}&source=eq.garmin&select=id,sleep_score",
+    headers=headers
+)
+existing_rows = check_res.json() if check_res.status_code == 200 else []
+if existing_rows and existing_rows[0].get("sleep_score") is not None:
+    print(f"昨天 ({yesterday}) 的睡眠数据已抓取完毕（sleep_score={existing_rows[0]['sleep_score']}），本次巡检直接退出，不登录 Garmin。")
+    sys.exit(0)
+
+print(f"尚未抓到 {yesterday} 的睡眠数据，正在登录 Garmin 抓取...")
 client = Garmin(email, password)
 client.login()
 
-# 2. 抓取昨天基础生理数据
+# 3. 抓取昨天基础生理数据
 stats = client.get_stats(yesterday)
 sleep_data = client.get_sleep_data(yesterday)
 
@@ -47,7 +58,7 @@ try:
 except Exception as e:
     print("获取 HRV 失败:", e)
 
-# 3. 抓取昨天全天心率，按小时聚合 + 扫描飙升段
+# 4. 抓取昨天全天心率，按小时聚合 + 扫描飙升段
 hourly_buckets = defaultdict(list)
 anomalies = []
 try:
@@ -92,7 +103,7 @@ try:
 except Exception as e:
     print("处理心率曲线失败:", e)
 
-# 4. 写入 daily_vitals
+# 5. 写入 daily_vitals
 vitals_payload = {
     "date": yesterday,
     "source": "garmin",
@@ -102,18 +113,14 @@ vitals_payload = {
     "resting_hr": resting_hr,
     "anomalies": anomalies
 }
-check_res = requests.get(
-    f"{supabase_url}/rest/v1/daily_vitals?date=eq.{yesterday}&source=eq.garmin",
-    headers=headers
-)
-if check_res.status_code == 200 and len(check_res.json()) > 0:
-    row_id = check_res.json()[0]["id"]
+if existing_rows:
+    row_id = existing_rows[0]["id"]
     requests.patch(f"{supabase_url}/rest/v1/daily_vitals?id=eq.{row_id}", json=vitals_payload, headers=headers).raise_for_status()
 else:
     requests.post(f"{supabase_url}/rest/v1/daily_vitals", json=vitals_payload, headers=headers).raise_for_status()
 print("daily_vitals 写入成功")
 
-# 5. 写入 hourly_hr
+# 6. 写入 hourly_hr
 hourly_rows = []
 yesterday_hourly_summary = {}
 for hour, hrs in sorted(hourly_buckets.items()):
@@ -124,7 +131,12 @@ for hour, hrs in sorted(hourly_buckets.items()):
 if hourly_rows:
     requests.post(f"{supabase_url}/rest/v1/hourly_hr?on_conflict=date,hour", json=hourly_rows, headers=upsert_headers)
 
-# 6. 读取三段式闭环所需的全部上下文：前天底子、过去 30 天趋势、用户随手记、大概规律
+# 如果还没出睡眠分数（说明可能还没睡醒或手表没同步完），先不生成 AI 报告，等下一小时巡检再跑
+if sleep_score is None:
+    print(f"{yesterday} 尚未同步到睡眠分数，暂不生成日报，等待下一小时巡检。")
+    sys.exit(0)
+
+# 7. 读取三段式闭环所需的全部上下文
 start_30d = (today - datetime.timedelta(days=31)).isoformat()
 vitals_hist_res = requests.get(
     f"{supabase_url}/rest/v1/daily_vitals?date=gte.{start_30d}&date=lt.{yesterday}&order=date.asc&select=date,sleep_score,body_battery,resting_hr,hrv_status,anomalies",
@@ -149,7 +161,7 @@ rt_res = requests.get(
 routine_rows = rt_res.json() if rt_res.status_code == 200 else []
 routine = routine_rows[0] if routine_rows else {}
 
-# 7. 判断 4 态数据状态并回写 daily_context
+# 8. 判断 4 态数据状态并回写 daily_context
 has_watch_data = sleep_score is not None or resting_hr is not None or body_battery is not None
 has_user_input = bool(user_reply or subjective_feel)
 
@@ -180,7 +192,7 @@ if not y_ctx or y_ctx.get("source_status") != source_status:
         headers=upsert_headers
     )
 
-# 8. 对比过去 14 天每小时心率基线
+# 9. 对比过去 14 天每小时心率基线
 start_14d = (today - datetime.timedelta(days=15)).isoformat()
 hist_res = requests.get(
     f"{supabase_url}/rest/v1/hourly_hr?date=gte.{start_14d}&date=lt.{yesterday}&select=hour,avg_hr",
@@ -200,7 +212,7 @@ for hour, y_hr in yesterday_hourly_summary.items():
         if abs(diff) >= 12:
             deviations.append(f"{hour:02d}:00 平时均 {baseline_avg}，昨天 {y_hr}（{'高' if diff > 0 else '低'} {abs(diff)}）")
 
-# 9. 调用 Gemini 生成三段式闭环判断（去机器味文案）
+# 10. 调用 Gemini 生成三段式闭环判断
 prompt = f"""
 你是用户的私人健康与训练搭档。用户是男，23岁，176cm/73kg，体脂约16%（目标慢降至13%）；训练以胸肩背+弹跳力量为主，每周2-3次篮球，有氧从爬坡向户外跑过渡；习惯不吃早餐、不算热量。
 
@@ -235,7 +247,7 @@ ai_response = ai_client.models.generate_content(
 )
 report_text = ai_response.text
 
-# 10. 存入 daily_reports
+# 11. 存入 daily_reports
 requests.post(
     f"{supabase_url}/rest/v1/daily_reports?on_conflict=date",
     json={"date": yesterday, "report_text": report_text},
