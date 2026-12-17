@@ -2,7 +2,9 @@ name: Sync Garmin to Supabase
 
 on:
   schedule:
-    - cron: '0 5 * * *'
+    # 每天 UTC 01:00–05:00 每小时整点巡检（对应泰国时间 08:00–12:00 / 北京时间 09:00–13:00）
+    # 配合 fetch_garmin.py 的防重复锁：抓到昨天睡眠数据后，后续整点直接秒退，不再登录 Garmin
+    - cron: '0 1-5 * * *'
   workflow_dispatch:
 
 jobs:
