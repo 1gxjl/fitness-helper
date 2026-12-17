@@ -3,173 +3,285 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>健身小助手 1.0</title>
+  <title>AI 私人医生 · 每日深度洞察</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 20px;
-      max-width: 480px;
-      margin: 0 auto;
-    }
-    h1 { font-size: 22px; margin-bottom: 4px; }
-    .date { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .card {
-      background: #1e293b;
-      border-radius: 16px;
-      padding: 16px;
-      border: 1px solid #334155;
-    }
-    .label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
-    .value { font-size: 28px; font-weight: 700; color: #38bdf8; }
-    .sub { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
-    .prompt-box {
-      background: #1e293b;
-      border: 1px solid #f59e0b;
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-    .prompt-title { font-size: 15px; font-weight: 600; color: #fbbf24; margin-bottom: 10px; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
-    button {
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:active { background: #38bdf8; color: #0f172a; }
-    .ok { color: #4ade80; font-size: 14px; }
-    .history { font-size: 13px; color: #94a3b8; }
-    .history-item {
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-top: 8px;
-      border: 1px solid #334155;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: #0b1120;
       color: #e2e8f0;
+      padding: 20px 16px 40px;
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.75;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.3px;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .date-picker {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill b {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .report-card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #1f2937;
+    }
+    .badge {
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .report-content {
+      font-size: 15px;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+    .report-content h2, .report-content h3 {
+      color: #f8fafc;
+      font-size: 16px;
+      margin: 18px 0 8px;
+      padding-left: 10px;
+      border-left: 3px solid #38bdf8;
+    }
+    .report-content h2:first-child, .report-content h3:first-child {
+      margin-top: 0;
+    }
+    .report-content p {
+      margin-bottom: 12px;
+    }
+    .report-content ul, .report-content ol {
+      margin: 8px 0 14px 20px;
+    }
+    .report-content li {
+      margin-bottom: 6px;
+    }
+    .report-content strong {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    .empty-state .hint {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #475569;
+      margin-top: 24px;
     }
   </style>
 </head>
 <body>
-  <h1>健身小助手 1.0</h1>
-  <div class="date" id="dateText">正在读取最新佳明数据...</div>
+  <header>
+    <div>
+      <h1>AI 私人医生 · 每日洞察</h1>
+      <div class="subtitle">长周期趋势 × 身体状态分析</div>
+    </div>
+    <select id="dateSelect" class="date-picker" onchange="renderSelectedReport()">
+      <option value="">加载中...</option>
+    </select>
+  </header>
 
-  <div class="grid">
-    <div class="card">
-      <div class="label">睡眠分数</div>
-      <div class="value" id="sleepScore">--</div>
-      <div class="sub">昨晚综合评分</div>
-    </div>
-    <div class="card">
-      <div class="label">身体电量</div>
-      <div class="value" id="bodyBattery">--</div>
-      <div class="sub">最近剩余电量</div>
-    </div>
-    <div class="card">
-      <div class="label">静息心率</div>
-      <div class="value" id="restingHr">--</div>
-      <div class="sub">次 / 分钟</div>
-    </div>
-    <div class="card">
-      <div class="label">HRV 状态</div>
-      <div class="value" id="hrvStatus" style="font-size:18px; line-height:34px;">--</div>
-      <div class="sub" id="hrvSub">国际区基线建立中</div>
-    </div>
+  <div class="metrics-bar" id="metricsBar">
+    <span class="pill">正在同步当日客观参考...</span>
   </div>
 
-  <div id="anomalyArea"></div>
+  <main class="report-card">
+    <div class="report-meta">
+      <span id="reportDateLabel">报告日期：--</span>
+      <span class="badge">Gemini 4 Hydrogen</span>
+    </div>
+    <div id="reportBody" class="report-content">
+      <div class="empty-state">正在读取报告...</div>
+    </div>
+  </main>
 
-  <div class="history">
-    <div>最近记录的活动反馈：</div>
-    <div id="historyList">暂无记录</div>
-  </div>
+  <div class="footer">数据静默同步自 Garmin → Supabase · 每日自动生成</div>
 
   <script>
     const SUPABASE_URL = "https://gbgkztqhntbktmslgcbe.supabase.co";
     const SUPABASE_KEY = "sb_publishable_cqItWRBqinihXtO6yvcOpw_U7IBu4OJ";
-
     const headers = {
       "apikey": SUPABASE_KEY,
       "Authorization": `Bearer ${SUPABASE_KEY}`,
       "Content-Type": "application/json"
     };
 
-    async function loadData() {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=1`, { headers });
-      const rows = await res.json();
-      if (!rows || rows.length === 0) {
-        document.getElementById("dateText").innerText = "暂无数据";
+    let reportsCache = [];
+    let vitalsMap = {};
+
+    // 轻量 Markdown 转 HTML（无需引入外部库，手机打开秒开）
+    function renderMarkdown(md) {
+      if (!md) return "";
+      let html = md
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      html = html.replace(/^### (.*$)/gim, "<h3>$1</h3>");
+      html = html.replace(/^## (.*$)/gim, "<h2>$1</h2>");
+      html = html.replace(/^# (.*$)/gim, "<h2>$1</h2>");
+      html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+      // 段落与列表处理
+      const lines = html.split("\n");
+      let out = [];
+      let inList = false;
+
+      for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          continue;
+        }
+        if (trimmed.startsWith("<h2") || trimmed.startsWith("<h3")) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          out.push(trimmed);
+        } else if (/^(\*|-|\d+\.)\s+/.test(trimmed)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push("<li>" + trimmed.replace(/^(\*|-|\d+\.)\s+/, "") + "</li>");
+        } else {
+          if (inList) { out.push("</ul>"); inList = false; }
+          out.push("<p>" + trimmed + "</p>");
+        }
+      }
+      if (inList) out.push("</ul>");
+      return out.join("");
+    }
+
+    async function init() {
+      try {
+        const [repRes, vitRes] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/daily_reports?order=date.desc&limit=30`, { headers }),
+          fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=30`, { headers })
+        ]);
+
+        const reports = repRes.ok ? await repRes.json() : [];
+        const vitals = vitRes.ok ? await vitRes.json() : [];
+
+        reportsCache = Array.isArray(reports) ? reports : [];
+        vitalsMap = {};
+        if (Array.isArray(vitals)) {
+          vitals.forEach(v => { vitalsMap[v.date] = v; });
+        }
+
+        const select = document.getElementById("dateSelect");
+        if (reportsCache.length === 0) {
+          select.innerHTML = `<option value="">暂无报告</option>`;
+          // 如果还没有报告，先展示最新一天的客观数据作为参考
+          const latestVital = Array.isArray(vitals) && vitals.length > 0 ? vitals[0] : null;
+          renderMetrics(latestVital);
+          document.getElementById("reportDateLabel").innerText = latestVital ? `数据日期：${latestVital.date}` : "等待首次生成";
+          document.getElementById("reportBody").innerHTML = `
+            <div class="empty-state">
+              <div>明天定时任务跑完后，第一份长周期深度报告会出现在这里。</div>
+              <div class="hint">页面已就绪，无需手动操作或触发 Garmin 登录。</div>
+            </div>
+          `;
+          return;
+        }
+
+        select.innerHTML = reportsCache.map((r, i) =>
+          `<option value="${i}">${r.date}</option>`
+        ).join("");
+        renderSelectedReport();
+      } catch (e) {
+        document.getElementById("reportBody").innerHTML = `
+          <div class="empty-state">读取数据时遇到点小问题，稍后刷新再试。</div>
+        `;
+      }
+    }
+
+    function renderMetrics(v) {
+      const bar = document.getElementById("metricsBar");
+      if (!v) {
+        bar.innerHTML = `<span class="pill">当日参考指标：暂无</span>`;
         return;
       }
-
-      const d = rows[0];
-      document.getElementById("dateText").innerText = `数据日期：${d.date}（来源：${d.source}）`;
-      document.getElementById("sleepScore").innerText = d.sleep_score ?? "--";
-      document.getElementById("bodyBattery").innerText = d.body_battery ?? "--";
-      document.getElementById("restingHr").innerText = d.resting_hr ?? "--";
-
-      if (d.hrv_status === "UNKNOWN") {
-        document.getElementById("hrvStatus").innerText = "建立基线中";
-        document.getElementById("hrvSub").innerText = "戴表满约3周后显示";
-      } else {
-        document.getElementById("hrvStatus").innerText = d.hrv_status || "--";
-        document.getElementById("hrvSub").innerText = "心率变异性状态";
-      }
-
-      const area = document.getElementById("anomalyArea");
-      const anomalies = d.anomalies || [];
-      if (anomalies.length > 0) {
-        area.innerHTML = anomalies.map((a, idx) => `
-          <div class="prompt-box" id="box-${idx}">
-            <div class="prompt-title">检测到心率飙升：${a.time_range}（平均 ${a.avg_hr} bpm）</div>
-            <div class="btn-group">
-              <button onclick="saveEvent('${d.date}', '${a.time_range}', '跑步/有氧', ${idx})">跑步/有氧</button>
-              <button onclick="saveEvent('${d.date}', '${a.time_range}', '力量训练', ${idx})">力量训练</button>
-              <button onclick="saveEvent('${d.date}', '${a.time_range}', '走路/通勤', ${idx})">走路/通勤</button>
-              <button onclick="saveEvent('${d.date}', '${a.time_range}', '其他/压力', ${idx})">其他/压力</button>
-            </div>
-          </div>
-        `).join("");
-      } else {
-        area.innerHTML = `<div class="card" style="margin-bottom:20px;"><span class="ok">✓ 昨天心率平稳，无异常飙升段。</span></div>`;
-      }
-
-      loadHistory();
+      const hrvText = v.hrv_status === "UNKNOWN" ? "基线建立中" : (v.hrv_status || "--");
+      bar.innerHTML = `
+        <span class="pill">睡眠 <b>${v.sleep_score ?? "--"}</b></span>
+        <span class="pill">电量 <b>${v.body_battery ?? "--"}</b></span>
+        <span class="pill">静息心率 <b>${v.resting_hr ?? "--"}</b></span>
+        <span class="pill">HRV <b>${hrvText}</b></span>
+      `;
     }
 
-    async function saveEvent(date, timeRange, activityType, idx) {
-      await fetch(`${SUPABASE_URL}/rest/v1/activity_events`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ date, time_range: timeRange, activity_type: activityType })
-      });
-      document.getElementById(`box-${idx}`).innerHTML = `<span class="ok">✓ 已记录：${timeRange} — ${activityType}</span>`;
-      loadHistory();
+    function renderSelectedReport() {
+      const idx = document.getElementById("dateSelect").value;
+      const report = reportsCache[idx];
+      if (!report) return;
+      document.getElementById("reportDateLabel").innerText = `报告日期：${report.date}`;
+      renderMetrics(vitalsMap[report.date]);
+      document.getElementById("reportBody").innerHTML = renderMarkdown(report.report_text);
     }
 
-    async function loadHistory() {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/activity_events?order=created_at.desc&limit=5`, { headers });
-      const items = await res.json();
-      const list = document.getElementById("historyList");
-      if (!items || items.length === 0) return;
-      list.innerHTML = items.map(i =>
-        `<div class="history-item">${i.date} · ${i.time_range} · ${i.activity_type}</div>`
-      ).join("");
-    }
-
-    loadData();
+    init();
   </script>
 </body>
 </html>
