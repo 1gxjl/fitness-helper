@@ -136,7 +136,14 @@ if hourly_rows:
     )
     print("hourly_hr 写入状态码:", hr_res.status_code)
 
-# 6. 拉取过去 14 天心率基线 + AI 记忆，找规律偏差
+# 6. 拉取过去 30 天生理趋势 + 过去 14 天心率基线 + AI 记忆
+start_30d = (today - datetime.timedelta(days=31)).isoformat()
+vitals_hist_res = requests.get(
+    f"{supabase_url}/rest/v1/daily_vitals?date=gte.{start_30d}&date=lt.{yesterday}&order=date.asc&select=date,sleep_score,body_battery,resting_hr,hrv_status,anomalies",
+    headers=headers
+)
+vitals_history = vitals_hist_res.json() if vitals_hist_res.status_code == 200 else []
+
 start_14d = (today - datetime.timedelta(days=15)).isoformat()
 hist_res = requests.get(
     f"{supabase_url}/rest/v1/hourly_hr?date=gte.{start_14d}&date=lt.{yesterday}&select=hour,avg_hr",
@@ -155,7 +162,7 @@ for hour, y_hr in yesterday_hourly_summary.items():
     if len(past_vals) >= 3:
         baseline_avg = round(sum(past_vals) / len(past_vals))
         diff = y_hr - baseline_avg
-        if abs(diff) >= 15:
+        if abs(diff) >= 12:
             deviations.append(f"{hour:02d}:00 常规均值 {baseline_avg} bpm，昨天 {y_hr} bpm（{'高' if diff > 0 else '低'} {abs(diff)}）")
 
 mem_res = requests.get(
@@ -164,24 +171,31 @@ mem_res = requests.get(
 )
 memories = mem_res.json() if mem_res.status_code == 200 else []
 
-# 7. 调用 Gemini AI 大脑生成每日建议与主动追问
+# 7. 调用 Gemini 4 Hydrogen 生成长周期深度健康与训练报告
 prompt = f"""
-你是用户的 AI 私人医生与健身小助手。核心原则：零废话、只给结论和可执行建议、不要重复堆砌用户自己能看到的手表数字。
+你是一位懂运动生理学、说话直接且有洞察力的 AI 私人医生。
+用户背景：男，23岁，176cm/73kg，体脂约16%（长期低压力慢降至13%）；训练以胸肩背+弹跳力量为主，每周2-3次篮球，有氧从爬坡向户外跑过渡；习惯不吃早餐、不算热量。
 
-【昨天 {yesterday} 客观数据】
+严禁输出敷衍的极简结论，也严禁干巴巴地复述手表数字。你的核心价值在于“结合过去的长周期历史趋势，看透今天单日数据背后的真实状态”——即使昨天没有明显的单日异常，也要从连续几天的走向、累积疲劳、或作息惯例的变化里挖掘出有价值的观察。
+
+【昨天 {yesterday} 数据】
 - 睡眠分数：{sleep_score}
 - 身体电量：{body_battery}
 - 静息心率：{resting_hr}
-- HRV 状态：{hrv_status}（若为 UNKNOWN 代表新账号基线建立中，不用提醒用户）
-- 心率飙升段（>=110bpm 持续>=15分钟）：{anomalies if anomalies else '无'}
-- 对比过去14天每小时心率的规律偏差：{deviations if deviations else '基线积累中或无明显偏差'}
+- HRV 状态：{hrv_status}（若为 UNKNOWN 代表新迁国际区基线建立中，不用提醒用户）
+- 心率飙升段（>=110bpm 持续>=15分钟）：{anomalies if anomalies else '无明显飙升段'}
+- 对比过去14天每小时心率的规律偏差：{deviations if deviations else '历史样本积累中或无明显偏差'}
+
+【过去最多 30 天的历史生理数据（按时间正序）】
+{vitals_history if vitals_history else '刚开始积累，目前暂无足够历史天数'}
 
 【已记住的用户惯例/例外】
-{memories if memories else '暂无历史记忆'}
+{memories if memories else '暂无'}
 
-请输出两段极其简短的内容（总字数不超过 120 字）：
-1. 【今日建议】：结合数据直接给出今天该练什么/该怎么休整的结论。
-2. 【主动追问】：如果有心率飙升段或规律偏差，问一句具体发生了什么（比如“昨天 X 点心率比平时高/低，是不是临时换了安排？”）；如果一切平稳，就写“今日无需追问”。
+请按以下 3 个部分写一份详实、耐看、有建设性的每日私人医生报告（语气像熟悉他身体的朋友兼教练，不要客套，不要打鸡血）：
+1. **长周期视角下的今日状态**：把昨天放进过去几周/几天的曲线里看，分析睡眠、静息心率和身体电量的连贯变化（有没有隐性疲劳积累、恢复趋势是在变好还是滑坡，以及心率曲线反映出的作息节奏特征）。
+2. **值得留意的细节与归因**：结合心率飙升段或与过去 14 天的时段偏差（若无偏差，就剖析“平稳本身”在近期趋势里意味着什么），点出 1-2 个 Garmin App 不会告诉他的观察或需要他自己留心的地方。
+3. **今天的行动建议（训练 + 日常恢复）**：结合他的训练结构（胸肩背/弹跳/篮球/有氧）和体脂目标，给出今天具体的强度建议与日常恢复重点。
 """
 
 ai_client = genai.Client(api_key=gemini_api_key)
@@ -189,6 +203,21 @@ ai_response = ai_client.models.generate_content(
     model="gemini-4-hydrogen",
     contents=prompt,
 )
-print("\n========== AI 私人医生今日输出 ==========")
-print(ai_response.text)
+report_text = ai_response.text
+
+print("\n========== AI 私人医生深度日报 ==========")
+print(report_text)
 print("=========================================\n")
+
+# 8. 存入 daily_reports 表（upsert 按 date 覆盖）
+report_payload = {
+    "date": yesterday,
+    "report_text": report_text
+}
+upsert_headers = {**headers, "Prefer": "resolution=merge-duplicates,return=minimal"}
+rep_res = requests.post(
+    f"{supabase_url}/rest/v1/daily_reports?on_conflict=date",
+    json=report_payload,
+    headers=upsert_headers
+)
+print("daily_reports 写入状态码:", rep_res.status_code)
