@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI 私人医生</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>健身小助手 3.0 · 生理 × 生活</title>
   <style>
     :root {
       --bg: #f5f5f7;
@@ -12,248 +12,342 @@
       --sub: #6e6e73;
       --border: #e5e5ea;
       --accent: #0071e3;
-      --accent-soft: #eff6ff;
+      --accent-soft: #eef5ff;
       --green: #16a34a;
+      --green-soft: #ecfdf3;
       --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 18px 16px 48px;
-      max-width: 680px;
+      padding: 20px 16px 48px;
+      max-width: 640px;
       margin: 0 auto;
-      line-height: 1.65;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
-    .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
-    .brand p { font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .brand h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand .sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
     select.date-picker {
       background: var(--card);
-      color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 7px 12px;
+      border-radius: 10px;
+      padding: 6px 10px;
       font-size: 13px;
-      font-weight: 500;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      color: var(--text);
       outline: none;
     }
-
-    /* 顶部核心指标网格 */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 420px) {
-      .grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    .stat-card {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 14px 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
-      border: 1px solid rgba(0,0,0,0.04);
-    }
-    .stat-label { font-size: 11px; color: var(--sub); font-weight: 500; }
-    .stat-val { font-size: 24px; font-weight: 700; color: var(--text); margin-top: 4px; letter-spacing: -0.5px; }
-    .stat-unit { font-size: 11px; font-weight: 400; color: var(--sub); margin-left: 2px; }
 
     /* 通用卡片 */
     .card {
       background: var(--card);
-      border-radius: 20px;
+      border-radius: 18px;
       padding: 18px;
       margin-bottom: 14px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.035);
       border: 1px solid rgba(0,0,0,0.04);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
     }
-    .card-header {
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
     }
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    /* 4态数据置信度徽章 */
     .badge {
       font-size: 11px;
       font-weight: 600;
       padding: 3px 9px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      display: inline-block;
     }
+    .badge-measured { background: var(--green-soft); color: var(--green); }
+    .badge-routine { background: var(--accent-soft); color: var(--accent); }
+    .badge-estimated { background: var(--amber-soft); color: var(--amber); }
+    .badge-imputed { background: var(--purple-soft); color: var(--purple); }
 
-    /* AI 报告正文 */
-    .report-body { font-size: 15px; color: #2c2c2e; }
-    .report-body h2, .report-body h3 {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-      margin: 16px 0 8px;
-      padding-left: 10px;
+    /* 碰撞卡片 */
+    .collision-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .evidence-box {
+      background: #f8f9fb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
       border-left: 3px solid var(--accent);
     }
-    .report-body h2:first-child, .report-body h3:first-child { margin-top: 0; }
-    .report-body p { margin-bottom: 10px; }
-    .report-body ul { margin: 6px 0 12px 18px; }
-    .report-body li { margin-bottom: 5px; }
-    .report-body strong { color: #000; font-weight: 600; }
-    .empty { text-align: center; padding: 24px 8px; color: var(--sub); font-size: 14px; }
-
-    /* 我的输入台 */
-    .input-row { display: flex; flex-direction: column; gap: 10px; }
-    textarea {
-      width: 100%;
-      border: 1px solid var(--border);
-      background: #fafafa;
-      border-radius: 14px;
-      padding: 12px;
-      font-size: 14px;
-      font-family: inherit;
-      color: var(--text);
-      resize: none;
-      outline: none;
-      min-height: 76px;
-      transition: border 0.2s, background 0.2s;
-    }
-    textarea:focus { border-color: var(--accent); background: #fff; }
-    .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .type-toggle { display: flex; gap: 6px; }
-    .chip {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
+    .evidence-box.life { border-left-color: var(--green); }
+    .evidence-label {
+      font-size: 11px;
+      font-weight: 600;
       color: var(--sub);
-      cursor: pointer;
-      font-weight: 500;
+      margin-bottom: 4px;
     }
-    .chip.active { background: var(--text); color: #fff; border-color: var(--text); }
-    .btn-send {
+    .verdict {
+      font-size: 14.5px;
+      color: var(--text);
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .verdict strong { color: var(--accent); }
+
+    /* 朋友式主动搭话气泡 */
+    .chat-card {
+      background: linear-gradient(145deg, #ffffff, #f0f6ff);
+      border: 1px solid #d6e6ff;
+    }
+    .chat-bubble {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill-btn.active {
       background: var(--accent);
       color: #fff;
+      border-color: var(--accent);
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .chat-input-row input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: var(--card);
+      outline: none;
+    }
+    .chat-input-row input:focus { border-color: var(--accent); }
+    .send-btn {
+      background: var(--text);
+      color: #fff;
       border: none;
-      border-radius: 999px;
-      padding: 8px 18px;
-      font-size: 13px;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-send:active { opacity: 0.85; }
-    .msg-tip { font-size: 12px; color: var(--green); margin-top: 6px; min-height: 18px; }
-    .mem-list { margin-top: 12px; border-top: 1px solid #f2f2f7; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .mem-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      background: #f9f9fb;
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 13px;
+    .status-msg {
+      font-size: 12.5px;
+      color: var(--green);
+      margin-top: 8px;
+      min-height: 18px;
     }
-    .mem-tag {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 6px;
-      margin-right: 6px;
-      background: #e5e5ea;
-      color: #3a3a3c;
-    }
-    .mem-tag.routine { background: #dcfce7; color: #166534; }
-    .mem-del { background: none; border: none; color: #a1a1aa; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
 
-    /* 全量细项面板 */
-    .metrics-section-title { font-size: 12px; font-weight: 600; color: var(--sub); margin: 12px 0 6px; }
-    .metrics-section-title:first-child { margin-top: 0; }
-    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .kv {
-      background: #f9f9fb;
-      border-radius: 12px;
-      padding: 9px 12px;
+    /* 折叠区（冷启动规律 + 原始档案库） */
+    details.drawer {
+      background: var(--card);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+    details.drawer summary {
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
     }
-    .kv span { color: var(--sub); }
-    .kv b { color: var(--text); font-weight: 600; }
-    .footer { text-align: center; font-size: 11px; color: #aeaeb2; margin-top: 10px; }
+    details.drawer summary::after {
+      content: "展开 ›";
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 400;
+    }
+    details.drawer[open] summary::after { content: "收起 ⌄"; }
+    .drawer-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      font-size: 14px;
+    }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mini-metric {
+      background: #f8f9fb;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .mini-metric .k { font-size: 11px; color: var(--sub); }
+    .mini-metric .v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .report-md p { margin-bottom: 10px; font-size: 14px; color: #333; }
+    .report-md h2, .report-md h3 { font-size: 15px; margin: 14px 0 6px; color: var(--text); }
+    .report-md ul { margin: 6px 0 10px 18px; }
+    .routine-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--sub);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    .save-outline-btn {
+      width: 100%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #8e8e93;
+      margin-top: 20px;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1>AI 私人医生</h1>
-      <p id="subtitle">Garmin 全量生理 × 真实生活上下文</p>
+      <h1>健身小助手 3.0</h1>
+      <div class="sub">客观生理 × 真实生活 · 交叉验证</div>
     </div>
-    <select id="dateSelect" class="date-picker" onchange="renderSelected()">
-      <option value="">加载中</option>
+    <select id="dateSelect" class="date-picker" onchange="renderSelectedDay()">
+      <option value="">加载中...</option>
     </select>
   </header>
 
-  <!-- 1. 顶部核心四项 -->
-  <div class="grid" id="coreGrid">
-    <div class="stat-card"><div class="stat-label">睡眠分数</div><div class="stat-val" id="vSleep">--</div></div>
-    <div class="stat-card"><div class="stat-label">身体电量</div><div class="stat-val" id="vBattery">--</div></div>
-    <div class="stat-card"><div class="stat-label">静息心率</div><div class="stat-val" id="vRhr">--<span class="stat-unit">bpm</span></div></div>
-    <div class="stat-card"><div class="stat-label">HRV 状态</div><div class="stat-val" id="vHrv" style="font-size:16px; line-height:32px;">--</div></div>
-  </div>
-
-  <!-- 2. 主角：AI 深度报告 -->
-  <div class="card">
-    <div class="card-header">
-      <div class="card-title" id="reportTitle">每日深度洞察</div>
-      <span class="badge">Gemini 4 Hydrogen</span>
+  <!-- 首屏主角：生理 × 生活碰撞卡片 -->
+  <section class="card" id="collisionCard">
+    <div class="section-title">
+      <span id="collisionDateLabel">今日碰撞观察</span>
+      <span class="badge badge-measured" id="sourceBadge">客观实测</span>
     </div>
-    <div id="reportBody" class="report-body">
-      <div class="empty">正在读取数据...</div>
-    </div>
-  </div>
-
-  <!-- 3. 你的专属输入台（闭环核心） -->
-  <div class="card">
-    <div class="card-header">
-      <div class="card-title">告诉我真实情况</div>
-      <span style="font-size:11px;color:var(--sub);">明早报告自动结合分析</span>
-    </div>
-    <div class="input-row">
-      <textarea id="memInput" placeholder="例如：昨天下午5点练了胸肩背，晚上睡前有点晚吃；或者：接下来我都改成早上跑步"></textarea>
-      <div class="controls">
-        <div class="type-toggle">
-          <button type="button" class="chip active" id="chipException" onclick="setMemType('exception')">临时事件/体感</button>
-          <button type="button" class="chip" id="chipRoutine" onclick="setMemType('routine')">长期新习惯</button>
-        </div>
-        <button type="button" class="btn-send" onclick="saveMemory()">记录给 AI</button>
+    <div class="collision-grid">
+      <div class="evidence-box">
+        <div class="evidence-label">手表看到的（客观数据）</div>
+        <div id="watchEvidence">正在读取数据...</div>
+      </div>
+      <div class="evidence-box life">
+        <div class="evidence-label">现实里发生的（主观情境 / 推断）</div>
+        <div id="lifeEvidence">暂未补充说明</div>
       </div>
     </div>
-    <div class="msg-tip" id="msgTip"></div>
-    <div class="mem-list" id="memList"></div>
-  </div>
-
-  <!-- 4. 全量健康细项面板 -->
-  <div class="card">
-    <div class="card-header">
-      <div class="card-title">Garmin 全量细项</div>
-      <span style="font-size:11px;color:var(--sub);" id="metricsDateLabel">--</span>
+    <div class="verdict" id="collisionVerdict">
+      加载完成后，这里会展示交叉校准后的核心判断。
     </div>
-    <div id="fullMetricsArea">
-      <div class="empty">升级脚本并完成下次自动抓取后，这里会展示睡眠结构、压力占比、充放电、血氧与呼吸等全量数据。</div>
-    </div>
-  </div>
+  </section>
 
-  <div class="footer">数据静默同步自 Garmin → Supabase · 每日自动分析</div>
+  <!-- 朋友式主动搭话（有异常/空白/未记录时直接摊开） -->
+  <section class="card chat-card" id="friendChatCard" style="display:none;">
+    <div class="section-title">
+      <span>像朋友一样顺口问你一句</span>
+      <span style="font-size:11px; color:var(--accent);">点一下或回一句就行</span>
+    </div>
+    <div class="chat-bubble" id="friendQuestion">昨天状态咋样？</div>
+
+    <div class="quick-pills" id="feelPills">
+      <button class="pill-btn" data-feel="状态很好" onclick="pickFeel(this)">状态很好</button>
+      <button class="pill-btn" data-feel="正常" onclick="pickFeel(this)">正常</button>
+      <button class="pill-btn" data-feel="很累" onclick="pickFeel(this)">很累</button>
+    </div>
+
+    <div class="chat-input-row">
+      <input type="text" id="replyInput" placeholder="比如：下午忘戴表打球了 / 晚饭吃太晚..." />
+      <button class="send-btn" onclick="submitContext()">发出去</button>
+    </div>
+    <div class="status-msg" id="saveStatus"></div>
+  </section>
+
+  <!-- 折叠区 1：一劳永逸的极简大概规律 -->
+  <details class="drawer" id="routineDrawer">
+    <summary>大概规律设置（只填一次，冷启动用）</summary>
+    <div class="drawer-body">
+      <div class="routine-row">
+        <div class="field">
+          <label>平时大概几点动</label>
+          <input type="text" id="workoutWindow" placeholder="如 16:30-18:00" />
+        </div>
+        <div class="field">
+          <label>一周大概练几天</label>
+          <input type="number" id="daysPerWeek" min="1" max="7" placeholder="4" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>一句话备注（可选）</label>
+        <input type="text" id="routineNote" placeholder="如：胸肩背+弹跳，每周2-3次篮球，不吃早餐" />
+      </div>
+      <button class="save-outline-btn" onclick="saveRoutine()">保存大概规律</button>
+      <div class="status-msg" id="routineStatus"></div>
+    </div>
+  </details>
+
+  <!-- 折叠区 2：原始 Garmin 数据与深度长报告档案库 -->
+  <details class="drawer" id="archiveDrawer">
+    <summary>原始数据档案与深度日报（默认收起）</summary>
+    <div class="drawer-body">
+      <div class="metrics-row" id="rawMetricsRow"></div>
+      <div class="report-md" id="fullReportBody">暂无深度日报</div>
+    </div>
+  </details>
+
+  <div class="footer">数据静默同步自 Garmin → Supabase · 3.0 交叉验证引擎</div>
 
   <script>
     const SUPABASE_URL = "https://gbgkztqhntbktmslgcbe.supabase.co";
@@ -264,166 +358,209 @@
       "Content-Type": "application/json"
     };
 
-    let reportsCache = [];
-    let vitalsCache = [];
-    let datesCache = [];
-    let currentMemType = "exception";
+    let vitalsList = [];
+    let reportsMap = {};
+    let contextMap = {};
+    let selectedFeel = "";
+    let currentDate = "";
 
-    function setMemType(type) {
-      currentMemType = type;
-      document.getElementById("chipException").classList.toggle("active", type === "exception");
-      document.getElementById("chipRoutine").classList.toggle("active", type === "routine");
-    }
+    const STATUS_META = {
+      measured: { text: "客观实测", cls: "badge-measured" },
+      inferred_routine: { text: "惯例兜底", cls: "badge-routine" },
+      manual_estimated: { text: "主观补录 · 估算负荷", cls: "badge-estimated" },
+      context_imputed: { text: "双向推断 · 低置信度", cls: "badge-imputed" }
+    };
 
     function renderMarkdown(md) {
-      if (!md) return "";
+      if (!md) return "<p>当日暂无长周期深度日报。</p>";
       let html = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      html = html.replace(/^### (.*$)/gim, "<h3>$1</h3>").replace(/^## (.*$)/gim, "<h2>$1</h2>").replace(/^# (.*$)/gim, "<h2>$1</h2>");
+      html = html.replace(/^### (.*$)/gim, "<h3>$1</h3>");
+      html = html.replace(/^## (.*$)/gim, "<h2>$1</h2>");
       html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-      const lines = html.split("\n");
-      let out = [], inList = false;
-      for (let line of lines) {
+      return html.split("\n").filter(Boolean).map(line => {
         const t = line.trim();
-        if (!t) { if (inList) { out.push("</ul>"); inList = false; } continue; }
-        if (t.startsWith("<h2") || t.startsWith("<h3")) {
-          if (inList) { out.push("</ul>"); inList = false; }
-          out.push(t);
-        } else if (/^(\*|-|\d+\.)\s+/.test(t)) {
-          if (!inList) { out.push("<ul>"); inList = true; }
-          out.push("<li>" + t.replace(/^(\*|-|\d+\.)\s+/, "") + "</li>");
-        } else {
-          if (inList) { out.push("</ul>"); inList = false; }
-          out.push("<p>" + t + "</p>");
-        }
-      }
-      if (inList) out.push("</ul>");
-      return out.join("");
+        if (t.startsWith("<h")) return t;
+        if (/^(\*|-|\d+\.)\s+/.test(t)) return "<li>" + t.replace(/^(\*|-|\d+\.)\s+/, "") + "</li>";
+        return "<p>" + t + "</p>";
+      }).join("");
     }
 
     async function init() {
-      const [repRes, vitRes] = await Promise.all([
+      const [vRes, rRes, cRes, rtRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=30`, { headers }),
         fetch(`${SUPABASE_URL}/rest/v1/daily_reports?order=date.desc&limit=30`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=30`, { headers })
+        fetch(`${SUPABASE_URL}/rest/v1/daily_context?order=date.desc&limit=30`, { headers }),
+        fetch(`${SUPABASE_URL}/rest/v1/user_routine?order=updated_at.desc&limit=1`, { headers })
       ]);
-      reportsCache = repRes.ok ? await repRes.json() : [];
-      vitalsCache = vitRes.ok ? await vitRes.json() : [];
 
-      const dateSet = new Set([...vitalsCache.map(v => v.date), ...reportsCache.map(r => r.date)]);
-      datesCache = Array.from(dateSet).sort().reverse();
+      vitalsList = vRes.ok ? await vRes.json() : [];
+      const reports = rRes.ok ? await rRes.json() : [];
+      const contexts = cRes.ok ? await cRes.json() : [];
+      const routines = rtRes.ok ? await rtRes.json() : [];
 
-      const sel = document.getElementById("dateSelect");
-      if (datesCache.length === 0) {
-        sel.innerHTML = `<option value="">暂无数据</option>`;
-        document.getElementById("reportBody").innerHTML = `<div class="empty">等待第一次自动抓取完成。</div>`;
-      } else {
-        sel.innerHTML = datesCache.map(d => `<option value="${d}">${d}</option>`).join("");
-        renderSelected();
-      }
-      loadMemories();
-    }
+      reportsMap = {};
+      (reports || []).forEach(r => reportsMap[r.date] = r.report_text);
+      contextMap = {};
+      (contexts || []).forEach(c => contextMap[c.date] = c);
 
-    function renderSelected() {
-      const date = document.getElementById("dateSelect").value;
-      const v = vitalsCache.find(x => x.date === date);
-      const r = reportsCache.find(x => x.date === date);
-
-      document.getElementById("vSleep").innerText = v?.sleep_score ?? "--";
-      document.getElementById("vBattery").innerText = v?.body_battery ?? "--";
-      document.getElementById("vRhr").innerHTML = `${v?.resting_hr ?? "--"}<span class="stat-unit">bpm</span>`;
-      document.getElementById("vHrv").innerText = v?.hrv_status === "UNKNOWN" ? "基线建立中" : (v?.hrv_status || "--");
-
-      document.getElementById("reportTitle").innerText = `深度洞察 · ${date}`;
-      if (r && r.report_text) {
-        document.getElementById("reportBody").innerHTML = renderMarkdown(r.report_text);
-      } else {
-        document.getElementById("reportBody").innerHTML = `<div class="empty">这一天暂未生成 AI 报告。<br>下次定时任务跑完后，这里会结合全量数据和你的输入生成完整分析。</div>`;
+      if (routines && routines.length > 0) {
+        const rt = routines[0];
+        document.getElementById("workoutWindow").value = rt.workout_window || "";
+        document.getElementById("daysPerWeek").value = rt.days_per_week || 4;
+        document.getElementById("routineNote").value = rt.note || "";
       }
 
-      document.getElementById("metricsDateLabel").innerText = date || "--";
-      const area = document.getElementById("fullMetricsArea");
-      const fm = v?.full_metrics;
-      if (!fm || Object.keys(fm).length === 0) {
-        area.innerHTML = `<div class="empty">该日期尚未采集 full_metrics 细项（完成脚本升级后自动补齐）。</div>`;
+      const select = document.getElementById("dateSelect");
+      if (!vitalsList || vitalsList.length === 0) {
+        select.innerHTML = `<option value="">暂无数据</option>`;
+        document.getElementById("watchEvidence").innerText = "暂未获取到手表数据。";
         return;
       }
 
-      const s = fm.sleep || {}, sb = fm.stress_and_battery || {}, al = fm.activity_load || {}, hh = fm.heart_and_hrv || {};
-      const fmt = (val, unit = "") => (val === null || val === undefined || val === "") ? "--" : `${val}${unit}`;
-      area.innerHTML = `
-        <div class="metrics-section-title">睡眠结构</div>
-        <div class="kv-grid">
-          <div class="kv"><span>总时长</span><b>${fmt(s.total_min, " min")}</b></div>
-          <div class="kv"><span>深睡 / REM</span><b>${fmt(s.deep_min)} / ${fmt(s.rem_min)}m</b></div>
-          <div class="kv"><span>平均呼吸</span><b>${fmt(s.avg_respiration, " /m")}</b></div>
-          <div class="kv"><span>平均血氧</span><b>${fmt(s.avg_spo2, "%")}</b></div>
-        </div>
-        <div class="metrics-section-title">压力与身体电量</div>
-        <div class="kv-grid">
-          <div class="kv"><span>平均 / 最高压力</span><b>${fmt(sb.avg_stress)} / ${fmt(sb.max_stress)}</b></div>
-          <div class="kv"><span>高压力时长</span><b>${fmt(sb.high_stress_min, " min")}</b></div>
-          <div class="kv"><span>电量充入</span><b>+${fmt(sb.bb_charged)}</b></div>
-          <div class="kv"><span>电量消耗</span><b>-${fmt(sb.bb_drained)}</b></div>
-        </div>
-        <div class="metrics-section-title">活动负荷与心率</div>
-        <div class="kv-grid">
-          <div class="kv"><span>步数 / 距离</span><b>${fmt(al.steps)} / ${fmt(al.distance_km, "km")}</b></div>
-          <div class="kv"><span>活跃消耗</span><b>${fmt(al.active_kcal, " kcal")}</b></div>
-          <div class="kv"><span>中高强度</span><b>${fmt(al.moderate_intensity_min)} / ${fmt(al.vigorous_intensity_min)}m</b></div>
-          <div class="kv"><span>7日静息均值</span><b>${fmt(hh.resting_hr_7d_avg, " bpm")}</b></div>
-        </div>
+      select.innerHTML = vitalsList.map((v, i) => `<option value="${i}">${v.date}</option>`).join("");
+      renderSelectedDay();
+    }
+
+    function renderSelectedDay() {
+      const idx = Number(document.getElementById("dateSelect").value || 0);
+      const v = vitalsList[idx];
+      if (!v) return;
+      currentDate = v.date;
+
+      const ctx = contextMap[v.date] || {};
+      const st = STATUS_META[ctx.source_status] || STATUS_META.measured;
+
+      document.getElementById("collisionDateLabel").innerText = `${v.date} 生理 × 生活碰撞`;
+      const badge = document.getElementById("sourceBadge");
+      badge.innerText = st.text;
+      badge.className = `badge ${st.cls}`;
+
+      // 1. 手表客观证据
+      const anomalies = v.anomalies || [];
+      let watchParts = [];
+      if (v.sleep_score != null) watchParts.push(`睡眠分 ${v.sleep_score}`);
+      if (v.body_battery != null) watchParts.push(`身体电量 ${v.body_battery}`);
+      if (v.resting_hr != null) watchParts.push(`静息心率 ${v.resting_hr} bpm`);
+      if (anomalies.length > 0) {
+        const aText = anomalies.map(a => `${a.time_range}（均 ${a.avg_hr} bpm）`).join("、");
+        watchParts.push(`抓到心率飙升段：${aText}`);
+      }
+      document.getElementById("watchEvidence").innerText = watchParts.length
+        ? watchParts.join(" · ")
+        : "当日未检测到完整手表数据（可能未佩戴或断档）。";
+
+      // 2. 现实生活证据
+      if (ctx.user_reply || ctx.subjective_feel) {
+        const feelTxt = ctx.subjective_feel ? `体感「${ctx.subjective_feel}」` : "";
+        const replyTxt = ctx.user_reply || "";
+        document.getElementById("lifeEvidence").innerText = [feelTxt, replyTxt].filter(Boolean).join(" · ");
+      } else if (ctx.inferred_note) {
+        document.getElementById("lifeEvidence").innerText = ctx.inferred_note;
+      } else {
+        document.getElementById("lifeEvidence").innerText = "还没有你的现实补充，当前按客观数据与惯例先做判断。";
+      }
+
+      // 3. 交叉结论（取深度报告首段摘要）
+      const rawReport = reportsMap[v.date] || "";
+      const summary = rawReport
+        ? rawReport.replace(/[#*]/g, "").slice(0, 120) + (rawReport.length > 120 ? "..." : "")
+        : "等待明早定时任务结合历史趋势生成深度分析。";
+      document.getElementById("collisionVerdict").innerHTML = `<strong>交叉结论：</strong>${summary}`;
+
+      // 4. 朋友式主动搭话（有异常 / 无数据 / 尚未回复时摊开出现）
+      const chatCard = document.getElementById("friendChatCard");
+      const needAsk = anomalies.length > 0 || v.sleep_score == null || !ctx.user_reply;
+      if (needAsk) {
+        chatCard.style.display = "block";
+        if (ctx.prompt_question) {
+          document.getElementById("friendQuestion").innerText = ctx.prompt_question;
+        } else if (v.sleep_score == null) {
+          document.getElementById("friendQuestion").innerText = `昨天（${v.date}）好像没抓到完整手表数据，是不是忘戴表打球或者放着充电了？`;
+        } else if (anomalies.length > 0) {
+          document.getElementById("friendQuestion").innerText = `昨天 ${anomalies[0].time_range} 心率飙到 ${anomalies[0].avg_hr} 左右，这是去练胸肩背、打球，还是别的什么事？`;
+        } else {
+          document.getElementById("friendQuestion").innerText = `昨天手表给了睡眠 ${v.sleep_score ?? "--"} 分，你自己感觉咋样？是睡了个美觉，还是确实有点累？`;
+        }
+        document.getElementById("replyInput").value = ctx.user_reply || "";
+        selectedFeel = ctx.subjective_feel || "";
+        document.querySelectorAll(".pill-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.feel === selectedFeel);
+        });
+        document.getElementById("saveStatus").innerText = "";
+      } else {
+        chatCard.style.display = "none";
+      }
+
+      // 5. 底部折叠档案库
+      const hrvText = v.hrv_status === "UNKNOWN" ? "建立中" : (v.hrv_status || "--");
+      document.getElementById("rawMetricsRow").innerHTML = `
+        <div class="mini-metric"><div class="k">睡眠</div><div class="v">${v.sleep_score ?? "--"}</div></div>
+        <div class="mini-metric"><div class="k">电量</div><div class="v">${v.body_battery ?? "--"}</div></div>
+        <div class="mini-metric"><div class="k">静息心率</div><div class="v">${v.resting_hr ?? "--"}</div></div>
+        <div class="mini-metric"><div class="k">HRV</div><div class="v" style="font-size:14px;">${hrvText}</div></div>
       `;
+      document.getElementById("fullReportBody").innerHTML = renderMarkdown(rawReport);
     }
 
-    async function loadMemories() {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/ai_memories?active=eq.true&order=created_at.desc&limit=15`, { headers });
-      const list = document.getElementById("memList");
-      if (!res.ok) return;
-      const items = await res.json();
-      if (!items || items.length === 0) {
-        list.innerHTML = `<div style="font-size:12px;color:var(--sub);">还没有记录，随手写一句让 AI 更懂你的真实生活。</div>`;
-        return;
-      }
-      list.innerHTML = items.map(m => `
-        <div class="mem-item">
-          <div>
-            <span class="mem-tag ${m.memory_type === 'routine' ? 'routine' : ''}">${m.memory_type === 'routine' ? '长期习惯' : (m.date || '临时事件')}</span>
-            <span>${m.description}</span>
-          </div>
-          <button class="mem-del" onclick="deleteMemory(${m.id})" title="删除">×</button>
-        </div>
-      `).join("");
+    function pickFeel(btn) {
+      selectedFeel = btn.dataset.feel;
+      document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
     }
 
-    async function saveMemory() {
-      const input = document.getElementById("memInput");
-      const text = input.value.trim();
-      if (!text) return;
-      const tip = document.getElementById("msgTip");
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/ai_memories`, {
+    async function submitContext() {
+      const reply = document.getElementById("replyInput").value.trim();
+      const statusEl = document.getElementById("saveStatus");
+      if (!currentDate) return;
+
+      const idx = Number(document.getElementById("dateSelect").value || 0);
+      const v = vitalsList[idx];
+      const sourceStatus = (v && v.sleep_score == null) ? "manual_estimated" : "measured";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/daily_context?on_conflict=date`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Prefer": "resolution=merge-duplicates,return=minimal" },
         body: JSON.stringify({
-          memory_type: currentMemType,
-          description: text,
-          date: currentMemType === "exception" ? todayStr : null,
-          active: true
+          date: currentDate,
+          source_status: sourceStatus,
+          subjective_feel: selectedFeel || null,
+          user_reply: reply || null,
+          prompt_question: document.getElementById("friendQuestion").innerText
         })
       });
+
       if (res.ok) {
-        input.value = "";
-        tip.innerText = "✓ 已保存，明早 AI 生成报告时会自动结合这条信息。";
-        setTimeout(() => tip.innerText = "", 3000);
-        loadMemories();
+        statusEl.innerText = "✓ 已记住，下次分析会自动把你的真实情况算进去。";
+        contextMap[currentDate] = {
+          ...(contextMap[currentDate] || {}),
+          source_status: sourceStatus,
+          subjective_feel: selectedFeel,
+          user_reply: reply
+        };
+        renderSelectedDay();
       } else {
-        tip.style.color = "#dc2626";
-        tip.innerText = "保存失败，请先确认已在 Supabase 运行授权 SQL。";
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "保存失败，检查一下表是否建好。";
       }
     }
 
-    async function deleteMemory(id) {
-      await fetch(`${SUPABASE_URL}/rest/v1/ai_memories?id=eq.${id}`, { method: "DELETE", headers });
-      loadMemories();
+    async function saveRoutine() {
+      const workout_window = document.getElementById("workoutWindow").value.trim() || "16:30-18:00";
+      const days_per_week = Number(document.getElementById("daysPerWeek").value || 4);
+      const note = document.getElementById("routineNote").value.trim();
+      const statusEl = document.getElementById("routineStatus");
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/user_routine`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ workout_window, days_per_week, note })
+      });
+      if (res.ok) {
+        statusEl.innerText = "✓ 已保存，以后新数据都会参考这个大概规律。";
+      } else {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "保存失败，稍后再试。";
+      }
     }
 
     init();
