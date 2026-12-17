@@ -124,7 +124,7 @@ for hour, hrs in sorted(hourly_buckets.items()):
         "date": yesterday,
         "hour": hour,
         "avg_hr": avg_hr,
-        "max_hr": max_hr
+        "max_hr": max(hrs)
     })
 
 if hourly_rows:
@@ -152,10 +152,10 @@ for r in hist_rows:
 deviations = []
 for hour, y_hr in yesterday_hourly_summary.items():
     past_vals = hour_hist_map.get(hour, [])
-    if len(past_vals) >= 3:  # 至少攒够 3 天才开始算规律偏差
+    if len(past_vals) >= 3:
         baseline_avg = round(sum(past_vals) / len(past_vals))
         diff = y_hr - baseline_avg
-        if abs(diff) >= 15:  # 偏差超过 15 bpm 视为打破常规
+        if abs(diff) >= 15:
             deviations.append(f"{hour:02d}:00 常规均值 {baseline_avg} bpm，昨天 {y_hr} bpm（{'高' if diff > 0 else '低'} {abs(diff)}）")
 
 mem_res = requests.get(
@@ -186,7 +186,7 @@ prompt = f"""
 
 ai_client = genai.Client(api_key=gemini_api_key)
 ai_response = ai_client.models.generate_content(
-    model="gemini-2.5-flash",
+    model="gemini-4-hydrogen",
     contents=prompt,
 )
 print("\n========== AI 私人医生今日输出 ==========")
