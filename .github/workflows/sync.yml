@@ -1,0 +1,30 @@
+name: Sync Garmin to Supabase
+
+on:
+  schedule:
+    # 每天 UTC 时间 00:00 运行（对应北京时间 08:00 / 泰国时间 07:00）
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 允许你在网页上随时手动点按钮测试
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Python 环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖工具
+        run: pip install garminconnect requests
+
+      - name: 运行抓取脚本
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python fetch_garmin.py
