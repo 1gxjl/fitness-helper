@@ -2,6 +2,7 @@ import os
 import re
 import sys
 import json
+import time
 import signal
 import datetime
 import requests
@@ -10,13 +11,11 @@ from google import genai
 BKK_TZ = datetime.timezone(datetime.timedelta(hours=7))
 PHYSIO_CUTOFF_HOUR = 4  # 凌晨 00:00–03:59 归入前一个清醒日
 MODEL_CANDIDATES = [
-    "gemini-4-hydrogen",
-    "gemini-2.5-flash",
-    "gemini-3.5-flash-lite",
+    ("gemini-4-hydrogen", 110, 1),      # 旗舰优先，放宽到 110s，尝试 1 次
+    ("gemini-3.5-flash-lite", 45, 3),   # 兜底模型遇 503 高峰时自动退避重试最多 3 次
 ]
 FINAL_FALLBACK_HOUR = 15
 HTTP_TIMEOUT = 30
-AI_TIMEOUT_SEC = 80
 MAX_MEMORY_UPDATES = 5
 EXCEPTION_KEEP_DAYS = 14
 
@@ -100,30 +99,38 @@ def patch_or_insert_context(date_str, patch_fields, insert_defaults):
 
 def call_gemini_with_fallback(ai_client, prompt):
     last_err = None
-    for model in MODEL_CANDIDATES:
-        def _timeout(_s, _f):
-            raise TimeoutError(f"{model} 超时 {AI_TIMEOUT_SEC}s")
+    for model, timeout_sec, max_attempts in MODEL_CANDIDATES:
+        for attempt in range(1, max_attempts + 1):
+            def _timeout(_s, _f):
+                raise TimeoutError(f"{model} 超时 {timeout_sec}s")
 
-        has_alarm = hasattr(signal, "SIGALRM")
-        old = signal.signal(signal.SIGALRM, _timeout) if has_alarm else None
-        if has_alarm:
-            signal.alarm(AI_TIMEOUT_SEC)
-        try:
-            resp = ai_client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config={"response_mime_type": "application/json"},
-            )
-            txt = (resp.text or "").strip()
-            if txt:
-                return model, txt
-        except Exception as e:
-            last_err = e
-            warn(f"模型 {model} 失败，尝试备选: {e}")
-        finally:
+            has_alarm = hasattr(signal, "SIGALRM")
+            old = signal.signal(signal.SIGALRM, _timeout) if has_alarm else None
             if has_alarm:
-                signal.alarm(0)
-                signal.signal(signal.SIGALRM, old)
+                signal.alarm(timeout_sec)
+            try:
+                log(f"调用模型 {model}（第 {attempt}/{max_attempts} 次，超时上限 {timeout_sec}s）...")
+                resp = ai_client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config={"response_mime_type": "application/json"},
+                )
+                txt = (resp.text or "").strip()
+                if txt:
+                    return model, txt
+            except Exception as e:
+                last_err = e
+                err_str = str(e)
+                warn(f"模型 {model} 第 {attempt} 次失败: {err_str[:220]}")
+                # 遇 503 / 临时过载且还有重试次数，退避等待后再试
+                if attempt < max_attempts and ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str):
+                    wait_sec = 6 * attempt
+                    log(f"等待 {wait_sec}s 后重试 {model}...")
+                    time.sleep(wait_sec)
+            finally:
+                if has_alarm:
+                    signal.alarm(0)
+                    signal.signal(signal.SIGALRM, old)
     raise RuntimeError(f"所有模型均失败: {last_err}")
 
 
@@ -169,7 +176,6 @@ def parse_json_strict(raw):
         data["report_text"] = render_report_text(clean_rj)
         return data
 
-    # 兼容兜底：若模型直接返回了 report_text
     if str(data.get("report_text") or "").strip():
         data["report_json"] = None
         return data
