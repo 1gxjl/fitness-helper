@@ -4,19 +4,19 @@ import sys
 import json
 import signal
 import datetime
-from collections import defaultdict
 import requests
 from google import genai
 
 BKK_TZ = datetime.timezone(datetime.timedelta(hours=7))
+PHYSIO_CUTOFF_HOUR = 4  # 凌晨 00:00–03:59 归入前一个清醒日
 MODEL_CANDIDATES = [
     "gemini-4-hydrogen",
-    "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
 ]
 FINAL_FALLBACK_HOUR = 15
 HTTP_TIMEOUT = 30
-AI_TIMEOUT_SEC = 75
+AI_TIMEOUT_SEC = 80
 MAX_MEMORY_UPDATES = 5
 EXCEPTION_KEEP_DAYS = 14
 
@@ -28,7 +28,8 @@ supabase_key = (
 gemini_api_key = os.environ["GEMINI_API_KEY"].strip()
 
 now_local = datetime.datetime.now(BKK_TZ)
-today = now_local.date()
+physio_now = now_local - datetime.timedelta(hours=PHYSIO_CUTOFF_HOUR)
+today = physio_now.date()
 yesterday_date = today - datetime.timedelta(days=1)
 day_before_date = today - datetime.timedelta(days=2)
 today_str = today.isoformat()
@@ -54,6 +55,18 @@ def warn(msg):
 
 def normalize_desc(text):
     return re.sub(r"[\s\W_]+", "", (text or "")).lower()
+
+
+def extract_reply_text(ctx_row):
+    if not ctx_row:
+        return ""
+    entries = ctx_row.get("note_entries")
+    if isinstance(entries, list) and entries:
+        parts = [str(e.get("text") or "").strip() for e in entries if isinstance(e, dict)]
+        joined = "\n".join([p for p in parts if p])
+        if joined:
+            return joined
+    return str(ctx_row.get("user_reply") or "").strip()
 
 
 def sb_request(method, path, *, json_body=None, headers=None):
@@ -114,22 +127,65 @@ def call_gemini_with_fallback(ai_client, prompt):
     raise RuntimeError(f"所有模型均失败: {last_err}")
 
 
+def render_report_text(report_json):
+    headline = str(report_json.get("headline") or "").strip()
+    causal = str(report_json.get("causal_insight") or "").strip()
+    choices = report_json.get("today_choices") or {}
+    move = str(choices.get("move") or "").strip()
+    rest = str(choices.get("rest") or "").strip()
+
+    lines = []
+    if headline:
+        lines.append(f"### {headline}")
+    if causal:
+        lines.append(causal)
+    if move or rest:
+        if move:
+            lines.append(f"- **想继续动**：{move}")
+        if rest:
+            lines.append(f"- **想歇一天**：{rest}")
+    return "\n\n".join(lines).strip()
+
+
 def parse_json_strict(raw):
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
     m = re.search(r"\{[\s\S]*\}", cleaned)
     data = json.loads(m.group(0) if m else cleaned)
-    if not isinstance(data, dict) or not str(data.get("report_text") or "").strip():
-        raise RuntimeError("AI JSON 缺少有效 report_text")
-    return data
+    if not isinstance(data, dict):
+        raise RuntimeError("AI JSON 不是对象")
+
+    rj = data.get("report_json")
+    if isinstance(rj, dict) and str(rj.get("headline") or "").strip() and str(rj.get("causal_insight") or "").strip():
+        choices = rj.get("today_choices") if isinstance(rj.get("today_choices"), dict) else {}
+        clean_rj = {
+            "headline": str(rj.get("headline") or "").strip(),
+            "causal_insight": str(rj.get("causal_insight") or "").strip(),
+            "today_choices": {
+                "move": str(choices.get("move") or "").strip(),
+                "rest": str(choices.get("rest") or "").strip(),
+            },
+        }
+        data["report_json"] = clean_rj
+        data["report_text"] = render_report_text(clean_rj)
+        return data
+
+    # 兼容兜底：若模型直接返回了 report_text
+    if str(data.get("report_text") or "").strip():
+        data["report_json"] = None
+        return data
+
+    raise RuntimeError("AI JSON 缺少有效的 report_json 或 report_text")
 
 
-# 1. 检查是否已有完整报告
-existing_reports = sb_request("GET", f"/rest/v1/daily_reports?date=eq.{yesterday}&select=id,is_complete", headers=repr_headers).json()
+existing_reports = sb_request(
+    "GET",
+    f"/rest/v1/daily_reports?date=eq.{yesterday}&select=id,is_complete",
+    headers=repr_headers,
+).json()
 if existing_reports and existing_reports[0].get("is_complete") is True:
     log(f"{yesterday} 完整日报已存在，大脑跳过。")
     sys.exit(0)
 
-# 2. 读取生理数据（过滤旧口径 v1_legacy_pre_bed）
 vitals_rows = sb_request(
     "GET",
     f"/rest/v1/daily_vitals?date=gte.{(today - datetime.timedelta(days=31)).isoformat()}&date=lte.{yesterday}&order=date.asc&select=date,sleep_score,hrv_status,body_battery,resting_hr,anomalies,extra_metrics,metric_version,data_origin,is_outlier",
@@ -144,26 +200,39 @@ if sleep_score is None and now_local.hour < FINAL_FALLBACK_HOUR and not existing
     log(f"{today_str} 尚未出睡眠分且未到 {FINAL_FALLBACK_HOUR}:00 兜底，大脑等待。")
     sys.exit(0)
 
-# 3. 读取情境与记忆（分层隔离，防 exception 挤掉 profile）
 ctxs = sb_request(
     "GET",
-    f"/rest/v1/daily_context?date=gte.{(today - datetime.timedelta(days=8)).isoformat()}&date=lte.{yesterday}&order=date.asc&select=date,source_status,subjective_feel,user_reply,prompt_question,inferred_note",
+    f"/rest/v1/daily_context?date=gte.{(today - datetime.timedelta(days=8)).isoformat()}&date=lte.{today_str}&order=date.asc&select=date,source_status,subjective_feel,user_reply,note_entries,prompt_question,inferred_note",
     headers=repr_headers,
 ).json()
 y_ctx = next((c for c in ctxs if c.get("date") == yesterday), {})
+t_ctx = next((c for c in ctxs if c.get("date") == today_str), {})
 prev_ctx = next((c for c in ctxs if c.get("date") == day_before), {})
-user_reply = (y_ctx.get("user_reply") or "").strip()
+
+user_reply = extract_reply_text(y_ctx)
+t_reply = extract_reply_text(t_ctx)
 subjective_feel = (y_ctx.get("subjective_feel") or "").strip()
 y_question = (y_ctx.get("prompt_question") or "").strip()
 
 exp_cutoff = (today - datetime.timedelta(days=EXCEPTION_KEEP_DAYS)).isoformat()
-sb_request("PATCH", f"/rest/v1/ai_memories?memory_type=eq.exception&active=eq.true&date=lt.{exp_cutoff}", json_body={"active": False})
+sb_request(
+    "PATCH",
+    f"/rest/v1/ai_memories?memory_type=eq.exception&active=eq.true&date=lt.{exp_cutoff}",
+    json_body={"active": False},
+)
 
-core_mems = sb_request("GET", "/rest/v1/ai_memories?active=eq.true&memory_type=in.(profile,routine)&order=id.asc&limit=100&select=id,memory_type,time_pattern,description,date", headers=repr_headers).json()
-exc_mems = sb_request("GET", f"/rest/v1/ai_memories?active=eq.true&memory_type=eq.exception&date=gte.{exp_cutoff}&order=date.desc&limit=30&select=id,memory_type,time_pattern,description,date", headers=repr_headers).json()
+core_mems = sb_request(
+    "GET",
+    "/rest/v1/ai_memories?active=eq.true&memory_type=in.(profile,routine)&order=id.asc&limit=100&select=id,memory_type,time_pattern,description,date",
+    headers=repr_headers,
+).json()
+exc_mems = sb_request(
+    "GET",
+    f"/rest/v1/ai_memories?active=eq.true&memory_type=eq.exception&date=gte.{exp_cutoff}&order=date.desc&limit=30&select=id,memory_type,time_pattern,description,date",
+    headers=repr_headers,
+).json()
 memories = core_mems + exc_mems
 
-# 4. 4 态判定与基线过滤（剔除 is_outlier=true）
 has_user = bool(user_reply or subjective_feel)
 if sleep_score is not None and has_user:
     source_status, inferred_note = "measured", None
@@ -184,28 +253,55 @@ baseline_vitals = [v for v in valid_vitals if not v.get("is_outlier") and v.get(
 calibration_days = len([v for v in baseline_vitals if v.get("sleep_score") is not None])
 calibration_stage = "baseline_ready" if calibration_days >= 14 else f"calibrating_{max(calibration_days, 1)}d"
 
-# 5. 生成报告、记忆更新与追问（先抛判断、算因果、不念内部术语）
 prompt = f"""
-你是用户的私人健康与训练搭档。
-核心要求：
-1. 第一句直接给判断或冲突，不报指标流水账；算清“今天这么干，明天会怎样”的因果与代价；一屏说完、克制留白。
-2. 零数据或校准期（{calibration_stage}）也能靠推理和已知记录给出有吸引力的判断，严禁编造不存在的用户画像或假数值。
-3. 禁止使用“客观数据/主观推断/交叉验证/置信度/AI助手”等内部术语。
-4. 跨日归因：{yesterday} 的回复可能是在回答 {y_question or '无'}。
+你是用户的私人健康与训练搭档。说话像懂他身体的熟人：冷静、直白、有洞察，绝不写说明书、不念指标流水账、不喊空洞口号。
 
-记忆：{json.dumps(memories, ensure_ascii=False)}
-昨日生理：{json.dumps(y_vital, ensure_ascii=False)}
-前日生理：{json.dumps(prev_vital, ensure_ascii=False)}
-昨日情境：{json.dumps({"status": source_status, "feel": subjective_feel, "reply": user_reply, "prev_ctx": prev_ctx}, ensure_ascii=False)}
-近14天非异常基线样本数：{calibration_days}
+【绝对禁忌】
+1. 禁止出现“建议彻底放空/注意休息/合理安排训练/适度运动/多喝水/客观数据/主观推断/交叉验证/置信度”等厂商废话和内部术语。
+2. 严禁编造任何未提供过的用户信息（年龄、身高体重、项目、饮食、伤病等）。
+3. headline 和 causal_insight 严禁复读同一句话。headline 不报数字，直接抛一句反差判断或结论（≤22字）。
+4. 严格区分日期：结算对象是 {yesterday}，当前清醒日是 {today_str}。若今日线索里有事，只能当“今天刚发生的线索”，不能写成 {yesterday} 做的。
+5. 若 prev_vital 为空或为旧口径，不要编造“前日底子”。若提到身体电量，只能作为因果切片写进 causal_insight（如“昨晚充进多少、晨起峰值到多少”），不要报孤立死数字。
 
-只输出合法 JSON：
+【语气红黑榜（Few-Shot 锚点）】
+- 禁用（厂商废话）：昨晚睡眠分数 88 分，静息心率 47 bpm，HRV 平衡。昨天运动量较大但恢复良好，建议今天合理安排训练，注意拉伸和补充水分。
+- 正确（熟人人话）：
+  headline: "早晚两顿都扛住了，但今天别贪第二顿。"
+  causal_insight: "昨天早上空腹爬坡加晚上 4 公里，总负荷不轻，但今早睡眠深度和夜间心率都没被拉垮，说明这波有氧量还在你底盘承受范围内。不过下肢的累积疲劳往往隔 48 小时才冒泡，今天不酸不代表明天不沉。"
+  today_choices:
+    move: "切上肢力量或低冲击活动，把下肢彻底让出来，明天恢复不会掉链子。"
+    rest: "今天彻底减负，明后天腿发沉、睡眠变浅的风险会明显压低。"
+
+- 禁用（零数据废话）：已收到你的疲惫反馈，由于缺少设备数据，建议今天多休息、早点睡觉。
+- 正确（零数据推理感）：
+  headline: "睡够还发沉，八成是前两天的账今天才结。"
+  causal_insight: "没戴表不影响判断——“时长够了却提不起劲”很少是昨晚单夜的问题，更像是前两天连着消耗攒下的延迟疲劳，或者睡前脑子一直没真正停下来。"
+  today_choices:
+    move: "先做 10 分钟动态热身看身体能不能热开，热不开立刻收手改散步。"
+    rest: "干脆歇一天，明天精神弹回来的速度通常比硬撑快得多。"
+
+【输入素材】
+- 记忆：{json.dumps(memories, ensure_ascii=False)}
+- 结算日({yesterday})生理：{json.dumps(y_vital, ensure_ascii=False)}
+- 前一日({day_before})生理：{json.dumps(prev_vital, ensure_ascii=False)}
+- 结算日情境：{json.dumps({"status": source_status, "feel": subjective_feel, "reply": user_reply, "prev_reply": extract_reply_text(prev_ctx)}, ensure_ascii=False)}
+- 今日({today_str})刚记线索：{json.dumps({"feel": t_ctx.get("subjective_feel"), "reply": t_reply}, ensure_ascii=False)}
+- 有效校准天数：{calibration_days}
+
+只输出一个合法 JSON 对象：
 {{
-  "report_text": "Markdown，<=420字，三段：核心因果结论 / 值得留意的点 / 今天怎么安排",
+  "report_json": {{
+    "headline": "≤22字，一句反差判断，不报数字，不与正文重复",
+    "causal_insight": "2-3句直白洞察，串起现实事件与身体反应（及48h滞后/睡眠结构/夜间压力/电量充入等有效切片）",
+    "today_choices": {{
+      "move": "今天如果想动，具体怎么选 + 换来什么/付出什么代价",
+      "rest": "今天如果想歇，彻底减负 + 换来什么好处"
+    }}
+  }},
   "memory_updates": [
     {{"action":"add|deactivate","id":null,"memory_type":"profile|routine|exception","time_pattern":null,"description":"","date":null}}
   ],
-  "prompt_question": "最多1句自然追问或空字符串"
+  "prompt_question": "最多1句像朋友一样的自然追问（仅在有异常、断档、冲突或缺少关键拼图时才问），平稳则返回空字符串"
 }}
 """
 
@@ -220,6 +316,7 @@ sb_request(
     json_body={
         "date": yesterday,
         "report_text": parsed["report_text"].strip(),
+        "report_json": parsed.get("report_json"),
         "model_name": used_model,
         "is_complete": is_complete,
         "calibration_stage": calibration_stage,
@@ -227,7 +324,6 @@ sb_request(
     headers=upsert_headers,
 )
 
-# 6. 记忆去重写入（严格分来源，防 AI 自嗨污染）
 valid_ids = {int(m["id"]) for m in memories if m.get("id") is not None}
 seen_norms = {normalize_desc(m.get("description")) for m in memories if m.get("description")}
 for item in (parsed.get("memory_updates") or [])[:MAX_MEMORY_UPDATES]:
