@@ -3,704 +3,315 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>私人医生 · 4.0</title>
-  <script>
-    // 首屏防闪烁：在渲染前先决定深浅主题（auto 模式：系统深色 或 泰国时间 19:00-06:59 自动启用暗黑）
-    (function () {
-      const saved = localStorage.getItem("fh_theme_mode") || "auto";
-      const bkkHour = new Date(Date.now() + 7 * 3600 * 1000).getUTCHours();
-      const isNight = bkkHour >= 19 || bkkHour < 7;
-      const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const resolved = saved === "auto" ? ((sysDark || isNight) ? "dark" : "light") : saved;
-      document.documentElement.setAttribute("data-theme", resolved);
-    })();
-  </script>
+  <meta name="theme-color" id="themeColorMeta" content="#0b101b" />
+  <title>健身小助手</title>
   <style>
     :root {
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --radius-lg: 20px;
-      --radius-md: 16px;
-      --radius-sm: 12px;
-    }
-
-    /* 浅色主题（白天低饱和雾灰） */
-    [data-theme="light"] {
-      --bg: #f2f4f7;
-      --bg-glow-1: rgba(56, 189, 248, 0.08);
-      --bg-glow-2: rgba(37, 99, 235, 0.05);
-      --topbar-bg: rgba(242, 244, 247, 0.82);
+      --bg: #f4f6fa;
+      --bg-glow: #e9eff8;
       --surface: #ffffff;
-      --surface-soft: #f5f7fa;
-      --border: rgba(15, 23, 42, 0.08);
-      --border-strong: rgba(15, 23, 42, 0.14);
-      --text: #111827;
-      --sub: #64748b;
-      --muted: #94a3b8;
+      --surface-2: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.09);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
       --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.10);
-      --ok: #16a34a;
-      --ok-soft: rgba(22, 163, 74, 0.12);
-      --warn: #d97706;
-      --warn-soft: rgba(217, 119, 6, 0.12);
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --ok: #059669;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
       --danger: #dc2626;
-      --hero-bg: linear-gradient(155deg, #172033 0%, #0f172a 100%);
-      --hero-card: rgba(255, 255, 255, 0.06);
-      --hero-border: rgba(255, 255, 255, 0.10);
+      --hero-bg: linear-gradient(155deg, #10192b 0%, #17233a 100%);
       --hero-text: #f8fafc;
-      --hero-sub: #94a3b8;
-      --hero-body: #cbd5e1;
-      --shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
-      --hero-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
-      --btn-primary-bg: #111827;
-      --btn-primary-text: #ffffff;
-      --ask-bg: #f0f7ff;
-      --ask-border: rgba(2, 132, 199, 0.22);
-      --ask-text: #0f172a;
+      --hero-muted: #94a3b8;
+      --hero-box: rgba(255, 255, 255, 0.06);
+      --hero-border: rgba(255, 255, 255, 0.12);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
     }
 
-    /* 深色主题（夜间低反差炭灰，不刺眼、无纯黑拖影） */
-    [data-theme="dark"] {
-      --bg: #0c1018;
-      --bg-glow-1: rgba(56, 189, 248, 0.07);
-      --bg-glow-2: rgba(99, 102, 241, 0.05);
-      --topbar-bg: rgba(12, 16, 24, 0.84);
-      --surface: #141a26;
-      --surface-soft: #1b2333;
-      --border: rgba(148, 163, 184, 0.12);
-      --border-strong: rgba(148, 163, 184, 0.22);
-      --text: #e5e7eb;
-      --sub: #94a3b8;
-      --muted: #64748b;
+    html[data-theme="dark"] {
+      --bg: #080d16;
+      --bg-glow: #111c30;
+      --surface: #111827;
+      --surface-2: #182235;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --ok: #34d399;
-      --ok-soft: rgba(52, 211, 153, 0.14);
       --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-bg: rgba(251, 191, 36, 0.12);
       --danger: #f87171;
-      --hero-bg: linear-gradient(155deg, #182236 0%, #121826 100%);
-      --hero-card: rgba(255, 255, 255, 0.04);
-      --hero-border: rgba(148, 163, 184, 0.16);
-      --hero-text: #f1f5f9;
-      --hero-sub: #94a3b8;
-      --hero-body: #cbd5e1;
-      --shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
-      --hero-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
-      --btn-primary-bg: #38bdf8;
-      --btn-primary-text: #08111e;
-      --ask-bg: rgba(56, 189, 248, 0.09);
-      --ask-border: rgba(56, 189, 248, 0.26);
-      --ask-text: #e2e8f0;
+      --hero-bg: linear-gradient(155deg, #162238 0%, #0f172a 78%);
+      --hero-text: #f8fafc;
+      --hero-muted: #94a3b8;
+      --hero-box: rgba(8, 13, 22, 0.55);
+      --hero-border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-      background:
-        radial-gradient(circle at 15% 0%, var(--bg-glow-1), transparent 45%),
-        radial-gradient(circle at 88% 8%, var(--bg-glow-2), transparent 40%),
-        var(--bg);
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 52%);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      padding-bottom: max(48px, env(safe-area-inset-bottom));
-      transition: background 0.25s ease, color 0.25s ease;
+      padding: 16px 14px 56px;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+    .app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 
-    /* 吸顶导航 */
+    /* 顶部栏 */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--topbar-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 2px 2px 4px;
     }
-
-    .topbar-inner {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+    .brand-wrap { display: flex; align-items: center; gap: 8px; }
+    .brand { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+    .stage-tag {
+      font-size: 11px; color: var(--accent); background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
+    .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    select, button {
+      font-family: inherit; font-size: 12.5px; color: var(--text);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 10px; cursor: pointer;
     }
-
-    .brand h1 {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent); color: #06101c; font-weight: 600; border: none;
     }
-
-    .stage-chip {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
+    html[data-theme="light"] button.primary { color: #ffffff; }
+    button.active-feel {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;
     }
+    button.mini { padding: 4px 8px; font-size: 11.5px; border-radius: 8px; }
+    button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .ghost-btn {
-      background: var(--surface);
-      color: var(--sub);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.18s ease, color 0.18s ease, transform 0.14s var(--ease);
-    }
-
-    .ghost-btn:active { transform: scale(0.95); }
-    .ghost-btn:hover { color: var(--text); border-color: var(--border-strong); }
-
-    .container {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 16px 16px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* 第 1 层：主卡（核心判断 + 仅展示定盘指标） */
+    /* AI 判断主卡（全页视觉锚点） */
     .hero {
       background: var(--hero-bg);
       color: var(--hero-text);
       border: 1px solid var(--hero-border);
-      border-radius: var(--radius-lg);
+      border-radius: 22px;
       padding: 20px;
-      box-shadow: var(--hero-shadow);
+      box-shadow: var(--shadow);
     }
-
     .hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px; font-size: 12px; color: var(--hero-muted);
     }
-
-    .hero-date {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
-      color: var(--hero-sub);
-      font-variant-numeric: tabular-nums;
+    .engine-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: #7dd3fc; background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     }
-
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #38bdf8;
+    .engine-dot { width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; }
+    .headline {
+      font-size: 20px; line-height: 1.42; font-weight: 680;
+      color: var(--hero-text); margin-bottom: 16px; letter-spacing: 0.1px;
     }
-
-    .hero-model {
-      font-size: 11px;
-      color: var(--hero-sub);
-      background: var(--hero-card);
-      border: 1px solid var(--hero-border);
-      padding: 2px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .verdict {
-      font-size: 18px;
-      font-weight: 650;
-      line-height: 1.5;
-      color: var(--hero-text);
-      margin-bottom: 16px;
-      letter-spacing: -0.015em;
-    }
-
-    .fixed-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
-      margin-bottom: 14px;
-    }
-
+    .fixed-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .metric-box {
-      background: var(--hero-card);
+      background: var(--hero-box);
       border: 1px solid var(--hero-border);
-      border-radius: 14px;
-      padding: 10px 12px;
+      border-radius: 13px; padding: 10px 11px;
     }
+    .metric-box .k { font-size: 11px; color: var(--hero-muted); }
+    .metric-box .v { font-size: 16.5px; font-weight: 700; margin-top: 3px; color: var(--hero-text); }
+    .metric-box .sub { font-size: 11px; color: var(--hero-muted); margin-top: 3px; }
 
-    .metric-box .k {
-      font-size: 11px;
-      color: var(--hero-sub);
-      margin-bottom: 3px;
-    }
-
-    .metric-box .v {
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--hero-text);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.25;
-    }
-
-    .metric-box .u {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--hero-sub);
-      margin-left: 2px;
-    }
-
-    .hero-report-wrap {
-      display: none;
-      margin-top: 12px;
-      padding-top: 14px;
-      border-top: 1px solid var(--hero-border);
-      font-size: 14px;
-      line-height: 1.75;
-      color: var(--hero-body);
-    }
-
-    .hero-report-wrap.open { display: block; }
-    .hero-report-wrap p { margin-bottom: 10px; }
-    .hero-report-wrap h3 { font-size: 14.5px; color: var(--hero-text); margin: 12px 0 6px; }
-    .hero-report-wrap ul { margin: 6px 0 10px 18px; }
-    .hero-report-wrap li { margin-bottom: 4px; }
-    .hero-report-wrap strong { color: var(--hero-text); }
-
-    .hero-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--hero-border);
-      font-size: 12px;
-      color: var(--hero-sub);
-    }
-
-    .hero-toggle-btn {
-      background: var(--hero-card);
-      color: var(--hero-text);
-      border: 1px solid var(--hero-border);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    /* 第 2 层：今天 · 常驻主动输出口 */
+    /* 报告正文卡（不再复读 headline） */
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      box-shadow: var(--shadow);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px; box-shadow: var(--shadow);
     }
-
     .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px; font-size: 13.5px; font-weight: 650;
+    }
+    .insight-text { font-size: 14.5px; line-height: 1.75; color: var(--text-soft); }
+    .insight-text p { margin-bottom: 10px; }
+    .insight-text h3 { font-size: 15px; color: var(--text); margin: 10px 0 6px; }
+    .insight-text ul { margin: 6px 0 10px 18px; }
+    .insight-text li { margin-bottom: 6px; }
+
+    .choice-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
+    }
+    @media (max-width: 520px) { .choice-grid { grid-template-columns: 1fr; } }
+    .choice-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 12px 13px;
+    }
+    .choice-label {
+      font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 5px;
+    }
+    .choice-body { font-size: 13.5px; line-height: 1.6; color: var(--text-soft); }
+    .pending-tip {
+      margin-top: 10px; font-size: 12px; color: var(--warn);
+      background: var(--warn-bg); padding: 7px 10px; border-radius: 9px;
     }
 
-    .card-title {
-      font-size: 15px;
-      font-weight: 650;
-    }
-
-    .pill-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ask-bubble {
-      display: none;
-      background: var(--ask-bg);
-      border: 1px solid var(--ask-border);
-      border-radius: 14px;
-      padding: 11px 13px;
-      margin-bottom: 12px;
-      font-size: 13.5px;
-      line-height: 1.55;
-      color: var(--ask-text);
-    }
-
-    .notes-log {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-bottom: 12px;
-    }
-
-    .notes-log:empty { display: none; }
-
-    .note-item {
-      background: var(--surface-soft);
-      border-left: 2.5px solid var(--accent);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 13.5px;
-      color: var(--text);
-      word-break: break-word;
-    }
-
-    .feel-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-      margin-bottom: 10px;
-    }
-
-    .feel-btn {
-      background: var(--surface-soft);
-      color: var(--sub);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 8px 0;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-
-    .feel-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 650;
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      resize: vertical;
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 11px 12px;
-      font-size: 14px;
-      line-height: 1.55;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.18s ease;
-    }
-
-    textarea::placeholder { color: var(--muted); }
-    textarea:focus { border-color: var(--accent); }
-
-    .composer-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .left-tools {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .status-msg {
-      font-size: 12px;
-      color: var(--ok);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .status-msg.err { color: var(--danger); }
-
-    .primary-btn {
-      background: var(--btn-primary-bg);
-      color: var(--btn-primary-text);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 9px 18px;
-      font-size: 13.5px;
-      font-weight: 650;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.14s var(--ease), opacity 0.16s ease;
-    }
-
-    .primary-btn:active { transform: scale(0.96); }
-    .primary-btn:disabled { opacity: 0.55; }
-
-    /* 第 3 层：底部折叠抽屉 */
-    details.drawer {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+    /* 今天随手记卡片 */
+    .composer {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
       box-shadow: var(--shadow);
-      overflow: hidden;
     }
-
-    details.drawer summary {
-      padding: 15px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .composer-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 650;
     }
-
-    details.drawer summary::-webkit-details-marker { display: none; }
-
-    details.drawer summary::after {
-      content: "展开";
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
+    .cutoff-tip {
+      font-size: 11px; color: var(--muted); font-weight: 500;
+      background: var(--surface-2); padding: 2px 7px; border-radius: 999px;
     }
-
-    details.drawer[open] summary::after { content: "收起"; }
-
-    .drawer-body {
-      padding: 14px 18px 18px;
-      border-top: 1px solid var(--border);
+    .ask-bubble {
+      background: var(--warn-bg); border-left: 3px solid var(--warn);
+      border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.55;
+      color: var(--text); display: none;
     }
-
-    .select-box {
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 12px;
+    .feel-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .feel-row .hint { font-size: 12px; color: var(--muted); margin-right: auto; }
+    textarea {
+      width: 100%; min-height: 76px; resize: vertical;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55;
+      outline: none; font-family: inherit;
     }
+    textarea:focus { border-color: var(--accent); }
+    .composer-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .status-msg { font-size: 12px; color: var(--ok); min-height: 18px; }
 
-    .mini-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+    .note-list { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+    .note-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
     }
-
-    .mini-card {
-      background: var(--surface-soft);
-      border-radius: 11px;
-      padding: 9px 8px;
-      text-align: center;
+    .note-text { font-size: 13.5px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+    .note-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
+    .note-meta { font-size: 11px; color: var(--muted); }
+    .note-actions { display: flex; gap: 5px; }
 
-    .mini-card .k { font-size: 11px; color: var(--sub); }
-    .mini-card .v { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-    .md-body { font-size: 14px; line-height: 1.75; color: var(--text); }
-    .md-body p { margin-bottom: 10px; }
-    .md-body h3 { font-size: 14.5px; margin: 12px 0 6px; }
-    .md-body ul { margin: 6px 0 10px 18px; }
-    .md-body li { margin-bottom: 4px; }
-
-    .mem-list { display: flex; flex-direction: column; gap: 8px; }
+    /* 底部记忆抽屉 */
+    details {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    summary { cursor: pointer; font-size: 13.5px; font-weight: 650; list-style: none; }
+    .mem-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
     .mem-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      background: var(--surface-soft);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13.5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--surface-2); border-radius: 10px; padding: 9px 12px; font-size: 13px;
     }
-    .mem-meta { font-size: 11px; color: var(--sub); margin-top: 3px; }
-    .del-btn {
-      background: transparent;
-      color: var(--danger);
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      border-radius: 8px;
-      padding: 4px 9px;
-      font-size: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .routine-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--sub);
-      margin-bottom: 5px;
-    }
-
-    .field input {
-      width: 100%;
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 13.5px;
-      outline: none;
-    }
-
-    .field input:focus { border-color: var(--accent); }
-
-    .muted { color: var(--muted); font-size: 13px; }
+    .mem-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <h1>私人医生</h1>
-        <span class="stage-chip" id="stageChip">同步中</span>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand-wrap">
+        <span class="brand">健身小助手</span>
+        <span class="stage-tag" id="stageTag">加载中</span>
       </div>
-      <div class="top-actions">
-        <button class="ghost-btn" id="themeBtn" onclick="cycleTheme()">主题：自动</button>
-        <button class="ghost-btn" onclick="refreshAll()">刷新</button>
+      <div class="controls">
+        <select id="dateSelect" onchange="renderDateView()"></select>
+        <select id="themeSelect" aria-label="主题模式" onchange="setThemeMode(this.value)">
+          <option value="auto">主题：自动</option>
+          <option value="light">主题：浅色</option>
+          <option value="dark">主题：深色</option>
+        </select>
+        <button onclick="refreshAll()">刷新</button>
       </div>
     </div>
-  </header>
 
-  <main class="container">
-    <!-- 第 1 层：核心判断 + 仅展示全天不变的定盘指标（无电量死数字） -->
+    <!-- 1. 主视觉判断卡 + 3 个定盘指标 -->
     <section class="hero">
       <div class="hero-top">
-        <span class="hero-date"><span class="dot"></span><span id="heroDateLabel">读取最新结算…</span></span>
-        <span class="hero-model" id="heroModelTag">--</span>
+        <span id="heroLabel">昨日复盘</span>
+        <span class="engine-badge"><span class="engine-dot"></span>Gemini AI 深度研判</span>
       </div>
-      <div class="verdict" id="verdictText">正在同步记录…</div>
+      <div class="headline" id="headlineText">正在同步最新记录…</div>
       <div class="fixed-metrics">
         <div class="metric-box">
-          <div class="k">睡眠分数</div>
-          <div class="v" id="mSleep">--</div>
+          <div class="k">睡眠状态</div>
+          <div class="v" id="mSleepState">--</div>
+          <div class="sub" id="mSleepSub">睡眠分数 --</div>
         </div>
         <div class="metric-box">
-          <div class="k">静息心率</div>
-          <div class="v"><span id="mRhr">--</span><span class="u">bpm</span></div>
+          <div class="k">夜间底盘</div>
+          <div class="v" id="mRhrState">--</div>
+          <div class="sub" id="mRhrSub">心率 --</div>
         </div>
         <div class="metric-box">
-          <div class="k">HRV 状态</div>
-          <div class="v" id="mHrv" style="font-size:15px;">--</div>
+          <div class="k">恢复弹性</div>
+          <div class="v" id="mHrvState">--</div>
+          <div class="sub" id="mHrvSub">HRV --</div>
         </div>
-      </div>
-      <div class="hero-report-wrap" id="heroReportWrap"></div>
-      <div class="hero-foot">
-        <span id="heroFootNote">动态指标仅作因果分析，不挂死数字</span>
-        <button class="hero-toggle-btn" id="toggleReportBtn" onclick="toggleHeroReport()">展开完整判断</button>
       </div>
     </section>
 
-    <!-- 第 2 层：今天 · 随时主动输出（严格锁定今天日期，不和昨天串台） -->
+    <!-- 2. 报告正文（独立因果洞察 + 今日选择与代价，不复读大标题） -->
     <section class="card">
       <div class="card-head">
-        <span class="card-title">今天</span>
-        <span class="pill-tag" id="todayDateTag">--</span>
+        <span id="reportTitle">洞察与今日选择</span>
+        <span class="muted" id="reportHint"></span>
       </div>
+      <div class="insight-text" id="reportBody"><p class="muted">暂无报告。</p></div>
+      <div class="choice-grid" id="choiceGrid" style="display:none;">
+        <div class="choice-box">
+          <div class="choice-label">如果想继续动</div>
+          <div class="choice-body" id="choiceMove"></div>
+        </div>
+        <div class="choice-box">
+          <div class="choice-label">如果想歇一天</div>
+          <div class="choice-body" id="choiceRest"></div>
+        </div>
+      </div>
+      <div class="pending-tip" id="pendingTip" style="display:none;">
+        当前报告为缺数据兜底版；后续补充记录或同步手表后会自动重算。
+      </div>
+    </section>
 
+    <!-- 3. 今天随手记（04:00 生理日界 + 单条编辑/移到昨天/删除） -->
+    <section class="composer">
+      <div class="composer-head">
+        <span id="todayCardTitle">今天</span>
+        <span class="cutoff-tip" id="cutoffTip" style="display:none;">凌晨 4 点切日</span>
+      </div>
       <div class="ask-bubble" id="askBubble"></div>
-      <div class="notes-log" id="todayNotesLog"></div>
-
-      <div class="feel-grid">
+      <div class="feel-row">
+        <span class="hint">随时补一句</span>
         <button type="button" class="feel-btn" data-feel="状态很好" onclick="pickFeel(this)">状态很好</button>
         <button type="button" class="feel-btn" data-feel="正常" onclick="pickFeel(this)">正常</button>
         <button type="button" class="feel-btn" data-feel="很累" onclick="pickFeel(this)">很累</button>
       </div>
-
-      <textarea id="noteInput" placeholder="随时记一句今天的事（发完不消失，可继续追加）：练了什么、体感如何、或者打算怎么安排。"></textarea>
-
+      <textarea id="noteInput" placeholder="记下今天的运动、熬夜、喝酒或身体体感（发完可继续追加，也能单条修改或移到昨天）。"></textarea>
       <div class="composer-foot">
-        <div class="left-tools">
-          <button type="button" class="ghost-btn" id="voiceBtn" onclick="toggleVoice()">语音</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="voiceBtn" onclick="toggleVoice()">语音</button>
           <span class="status-msg" id="statusMsg"></span>
         </div>
-        <button type="button" class="primary-btn" id="submitBtn" onclick="submitTodayNote()">记下</button>
+        <button type="button" class="primary" onclick="submitNote()">记下</button>
       </div>
+      <div class="note-list" id="todayNoteList"></div>
     </section>
 
-    <!-- 第 3 层：折叠抽屉（历史、记忆、大概规律） -->
-    <details class="drawer">
-      <summary>历史结算与完整报告</summary>
-      <div class="drawer-body">
-        <select class="select-box" id="archiveSelect" onchange="renderArchive()"></select>
-        <div class="mini-grid" id="archiveMetrics"></div>
-        <div class="md-body" id="archiveReport"><p class="muted">暂无历史报告。</p></div>
-      </div>
+    <!-- 4. 已沉淀记忆 -->
+    <details>
+      <summary>已沉淀记忆与惯例（可随时删除记错项）</summary>
+      <div class="mem-list" id="memList"><div class="muted">加载中…</div></div>
     </details>
-
-    <details class="drawer">
-      <summary>AI 已了解的你（可删除记错项）</summary>
-      <div class="drawer-body">
-        <div class="mem-list" id="memList"><div class="muted">加载中…</div></div>
-      </div>
-    </details>
-
-    <details class="drawer">
-      <summary>大概规律参考（可选）</summary>
-      <div class="drawer-body">
-        <div class="routine-grid">
-          <div class="field">
-            <label>常见运动时段</label>
-            <input type="text" id="workoutWindow" placeholder="如 16:30-18:00" />
-          </div>
-          <div class="field">
-            <label>一周大概练几天</label>
-            <input type="number" id="daysPerWeek" min="1" max="7" placeholder="4" />
-          </div>
-        </div>
-        <div class="field" style="margin-bottom:12px;">
-          <label>补充说明（留空也没关系）</label>
-          <input type="text" id="routineNote" placeholder="例如：每周打 2-3 次球，不吃早餐" />
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span class="status-msg" id="routineStatus"></span>
-          <button type="button" class="primary-btn" onclick="saveRoutine()">保存</button>
-        </div>
-      </div>
-    </details>
-  </main>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://gbgkztqhntbktmslgcbe.supabase.co";
@@ -713,34 +324,65 @@
     };
 
     const BKK_OFFSET_MS = 7 * 60 * 60 * 1000;
-    function bkkDateStr(offsetDays = 0) {
-      return new Date(Date.now() + BKK_OFFSET_MS + offsetDays * 86400000).toISOString().slice(0, 10);
-    }
+    const PHYSIO_CUTOFF_HOURS = 4;
 
-    const THEME_ORDER = ["auto", "dark", "light"];
-    const THEME_LABEL = { auto: "主题：自动", dark: "主题：深色", light: "主题：浅色" };
+    /* ===== 1. 主题：自动模式 100% 跟随系统 + 实时监听 ===== */
+    const darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
 
-    function applyTheme(mode) {
-      localStorage.setItem("fh_theme_mode", mode);
-      const bkkHour = new Date(Date.now() + BKK_OFFSET_MS).getUTCHours();
-      const isNight = bkkHour >= 19 || bkkHour < 7;
-      const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const resolved = mode === "auto" ? ((sysDark || isNight) ? "dark" : "light") : mode;
+    function applyTheme() {
+      const mode = localStorage.getItem("fh_theme_mode") || "auto";
+      const sel = document.getElementById("themeSelect");
+      if (sel) sel.value = mode;
+      const resolved = mode === "auto" ? (darkMQ.matches ? "dark" : "light") : mode;
       document.documentElement.setAttribute("data-theme", resolved);
-      const btn = document.getElementById("themeBtn");
-      if (btn) btn.textContent = THEME_LABEL[mode] || "主题：自动";
+      const meta = document.getElementById("themeColorMeta");
+      if (meta) meta.setAttribute("content", resolved === "dark" ? "#080d16" : "#f4f6fa");
     }
 
-    function cycleTheme() {
-      const cur = localStorage.getItem("fh_theme_mode") || "auto";
-      const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
-      applyTheme(next);
+    function setThemeMode(mode) {
+      localStorage.setItem("fh_theme_mode", mode);
+      applyTheme();
     }
 
+    if (darkMQ.addEventListener) {
+      darkMQ.addEventListener("change", () => {
+        if ((localStorage.getItem("fh_theme_mode") || "auto") === "auto") applyTheme();
+      });
+    } else if (darkMQ.addListener) {
+      darkMQ.addListener(() => {
+        if ((localStorage.getItem("fh_theme_mode") || "auto") === "auto") applyTheme();
+      });
+    }
+    applyTheme();
+
+    /* ===== 2. 生理日界（泰国时间凌晨 04:00 切日） ===== */
+    function bkkNow() {
+      return new Date(Date.now() + BKK_OFFSET_MS);
+    }
+
+    function physioDateStr(offsetDays = 0) {
+      const d = new Date(Date.now() + BKK_OFFSET_MS - PHYSIO_CUTOFF_HOURS * 3600000 + offsetDays * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function isBeforeCutoff() {
+      return bkkNow().getUTCHours() < PHYSIO_CUTOFF_HOURS;
+    }
+
+    function shiftDateStr(dateStr, offsetDays) {
+      const d = new Date(`${dateStr}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function timeTagNow() {
+      return bkkNow().toISOString().slice(11, 16);
+    }
+
+    /* ===== 3. 状态与工具函数 ===== */
     let reports = [];
     let vitalsByDate = {};
     let ctxByDate = {};
-    let routineId = null;
     let selectedFeel = "";
     let recognition = null;
 
@@ -750,15 +392,9 @@
       }[c]));
     }
 
-    function formatHrv(val) {
-      if (!val || val === "UNKNOWN" || val === "PENDING") return "校准中";
-      const map = { BALANCED: "平衡", UNBALANCED: "偏离", LOW: "偏低", POOR: "较差" };
-      return map[String(val).toUpperCase()] || val;
-    }
-
     function mdToHtml(md) {
-      if (!md) return '<p class="muted">暂无分析内容。</p>';
-      const h = esc(md)
+      if (!md) return '<p class="muted">当前还没有生成报告。你可以先在下面记下今天的状态。</p>';
+      let h = esc(md)
         .replace(/^### (.*)$/gm, "<h3>$1</h3>")
         .replace(/^## (.*)$/gm, "<h3>$1</h3>")
         .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
@@ -775,33 +411,30 @@
       return out.join("");
     }
 
-    function extractVerdict(md) {
-      if (!md) return "";
-      const lines = md.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
-      if (!lines.length) return "";
-      const clean = lines[0].replace(/\*\*/g, "").replace(/^[-*]\s+/, "");
-      return clean.length > 110 ? clean.slice(0, 110) + "…" : clean;
-    }
-
-    function toggleHeroReport() {
-      const wrap = document.getElementById("heroReportWrap");
-      const btn = document.getElementById("toggleReportBtn");
-      const open = wrap.classList.toggle("open");
-      btn.textContent = open ? "收起完整判断" : "展开完整判断";
+    function normalizeEntries(ctx) {
+      if (!ctx) return [];
+      if (Array.isArray(ctx.note_entries) && ctx.note_entries.length) {
+        return ctx.note_entries.filter(e => e && typeof e.text === "string" && e.text.trim());
+      }
+      const raw = (ctx.user_reply || "").trim();
+      if (!raw) return [];
+      return raw.split(/\n+/).map((line, i) => ({
+        id: `legacy_${i}`,
+        text: line.trim(),
+        ts: ""
+      })).filter(e => e.text);
     }
 
     function pickFeel(btn) {
       const val = btn.dataset.feel;
       selectedFeel = selectedFeel === val ? "" : val;
-      document.querySelectorAll(".feel-btn").forEach(b => b.classList.toggle("active", b.dataset.feel === selectedFeel));
+      document.querySelectorAll(".feel-btn").forEach(b => b.classList.toggle("active-feel", b.dataset.feel === selectedFeel));
     }
 
     function toggleVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const msg = document.getElementById("statusMsg");
       if (!SR) {
-        msg.className = "status-msg";
-        msg.textContent = "可直接用输入法自带的语音转文字。";
+        document.getElementById("statusMsg").textContent = "请直接用系统键盘上的语音键。";
         return;
       }
       if (recognition) { recognition.stop(); recognition = null; return; }
@@ -820,23 +453,48 @@
       recognition.start();
     }
 
-    async function refreshAll() {
-      const today = bkkDateStr(0);
-      document.getElementById("todayDateTag").textContent = today;
+    /* ===== 4. 定盘指标人话映射 ===== */
+    function mapSleep(score) {
+      if (score == null) return { state: "待同步", sub: "睡眠分数 --" };
+      let state = "明显亏欠";
+      if (score >= 85) state = "睡得挺实";
+      else if (score >= 75) state = "够用略浅";
+      else if (score >= 60) state = "没太解乏";
+      return { state, sub: `睡眠分数 ${score}` };
+    }
 
-      const [repRes, vitRes, ctxRes, memRes, rtRes] = await Promise.all([
+    function mapRhr(rhr, avg7d) {
+      if (rhr == null) return { state: "待同步", sub: "心率 --" };
+      if (avg7d != null) {
+        const diff = rhr - avg7d;
+        const state = diff <= 1 ? "很稳" : (diff <= 3 ? "略偏高" : "有承压");
+        return { state, sub: `心率 ${rhr} · 均值 ${Math.round(avg7d)}` };
+      }
+      const state = rhr < 55 ? "很稳" : (rhr <= 68 ? "常规" : "偏高");
+      return { state, sub: `心率 ${rhr} · 校准中` };
+    }
+
+    function mapHrv(status) {
+      const s = String(status || "").toUpperCase();
+      if (!s || s === "UNKNOWN" || s === "PENDING") return { state: "校准中", sub: "HRV 积累中" };
+      if (s === "BALANCED") return { state: "在线", sub: "HRV 平衡" };
+      if (s === "UNBALANCED") return { state: "有波动", sub: "HRV 波动" };
+      return { state: "偏紧", sub: "HRV 偏低" };
+    }
+
+    /* ===== 5. 拉取数据与渲染 ===== */
+    async function refreshAll() {
+      const [repRes, vitRes, ctxRes, memRes] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/daily_reports?order=date.desc&limit=30`, { headers: HEADERS }),
         fetch(`${SUPABASE_URL}/rest/v1/daily_vitals?order=date.desc&limit=45`, { headers: HEADERS }),
         fetch(`${SUPABASE_URL}/rest/v1/daily_context?order=date.desc&limit=30`, { headers: HEADERS }),
-        fetch(`${SUPABASE_URL}/rest/v1/ai_memories?active=eq.true&order=created_at.desc&limit=40`, { headers: HEADERS }),
-        fetch(`${SUPABASE_URL}/rest/v1/user_routine?order=updated_at.desc&limit=1`, { headers: HEADERS })
+        fetch(`${SUPABASE_URL}/rest/v1/ai_memories?active=eq.true&order=created_at.desc&limit=30`, { headers: HEADERS })
       ]);
 
       reports = repRes.ok ? await repRes.json() : [];
       const vitals = vitRes.ok ? await vitRes.json() : [];
       const ctxs = ctxRes.ok ? await ctxRes.json() : [];
       const mems = memRes.ok ? await memRes.json() : [];
-      const rts = rtRes.ok ? await rtRes.json() : [];
 
       vitalsByDate = {};
       vitals.forEach(v => {
@@ -844,164 +502,240 @@
           vitalsByDate[v.date] = v;
         }
       });
-
       ctxByDate = {};
       ctxs.forEach(c => { ctxByDate[c.date] = c; });
 
-      const validVitals = vitals.filter(v => v.metric_version !== "v1_legacy_pre_bed" && v.sleep_score != null);
-      document.getElementById("stageChip").textContent =
-        validVitals.length >= 14 ? "基线已稳" : `校准期 ${Math.max(validVitals.length, 1)}/14`;
+      const today = physioDateStr(0);
+      const yest = physioDateStr(-1);
 
-      renderHero();
-      renderToday(today);
-      renderArchiveSelect();
-      renderMemories(mems);
-
-      if (rts.length) {
-        routineId = rts[0].id;
-        document.getElementById("workoutWindow").value = rts[0].workout_window || "";
-        document.getElementById("daysPerWeek").value = rts[0].days_per_week || "";
-        document.getElementById("routineNote").value = rts[0].note || "";
-      }
-    }
-
-    function renderHero() {
-      const latestRep = reports[0];
-      const targetDate = latestRep?.date || Object.keys(vitalsByDate).sort().reverse()[0];
-      const v = targetDate ? vitalsByDate[targetDate] : null;
-
-      document.getElementById("heroDateLabel").textContent =
-        targetDate ? `${targetDate} 结算` : "等待首日记录";
-      document.getElementById("heroModelTag").textContent = latestRep?.model_name || "待生成";
-
-      const verdict = extractVerdict(latestRep?.report_text);
-      document.getElementById("verdictText").textContent =
-        verdict || (v ? "底子已同步，等待新一轮完整判断。" : "还没连表或暂无历史也没关系，先在下方记下你今天的状态。");
-
-      document.getElementById("mSleep").textContent = v?.sleep_score ?? "--";
-      document.getElementById("mRhr").textContent = v?.resting_hr ?? "--";
-      document.getElementById("mHrv").textContent = formatHrv(v?.hrv_status);
-
-      document.getElementById("heroReportWrap").innerHTML = mdToHtml(latestRep?.report_text);
-      document.getElementById("heroFootNote").textContent =
-        latestRep?.is_complete === false ? "本轮为缺睡眠兜底判断，同步后会自动补全" : "仅展示全天不变的定盘指标";
-    }
-
-    function renderToday(today) {
-      const tCtx = ctxByDate[today] || {};
-      const ask = document.getElementById("askBubble");
-      if (tCtx.prompt_question) {
-        ask.textContent = tCtx.prompt_question;
-        ask.style.display = "block";
-      } else {
-        ask.style.display = "none";
-      }
-
-      selectedFeel = tCtx.subjective_feel || "";
-      document.querySelectorAll(".feel-btn").forEach(b => b.classList.toggle("active", b.dataset.feel === selectedFeel));
-
-      const logEl = document.getElementById("todayNotesLog");
-      const lines = (tCtx.user_reply || "").split("\n").map(s => s.trim()).filter(Boolean);
-      logEl.innerHTML = lines.map(l => `<div class="note-item">${esc(l)}</div>`).join("");
-    }
-
-    async function submitTodayNote() {
-      const inp = document.getElementById("noteInput");
-      const msg = document.getElementById("statusMsg");
-      const btn = document.getElementById("submitBtn");
-      const text = inp.value.trim();
-
-      if (!text && !selectedFeel) {
-        msg.className = "status-msg err";
-        msg.textContent = "先写一句或选个体感。";
-        return;
-      }
-
-      btn.disabled = true;
-      const today = bkkDateStr(0);
-      const existing = ctxByDate[today];
-      const merged = existing?.user_reply
-        ? (text ? `${existing.user_reply}\n${text}` : existing.user_reply)
-        : text;
-
-      const patchPayload = {
-        subjective_feel: selectedFeel || existing?.subjective_feel || null,
-        user_reply: merged || null,
-        fact_source: "user_confirmed",
-        clarification_state: "confirmed"
-      };
-
-      let res;
-      if (existing?.id) {
-        res = await fetch(`${SUPABASE_URL}/rest/v1/daily_context?id=eq.${existing.id}`, {
-          method: "PATCH", headers: HEADERS, body: JSON.stringify(patchPayload)
-        });
-      } else {
-        res = await fetch(`${SUPABASE_URL}/rest/v1/daily_context`, {
-          method: "POST",
-          headers: HEADERS,
-          body: JSON.stringify({
-            date: today,
-            source_status: "manual_estimated",
-            ...patchPayload
-          })
-        });
-      }
-
-      btn.disabled = false;
-      if (res.ok) {
-        inp.value = "";
-        msg.className = "status-msg";
-        msg.textContent = "已记入今天，可随时继续追加。";
-        await refreshAll();
-      } else {
-        msg.className = "status-msg err";
-        msg.textContent = "保存失败，请稍后重试。";
-      }
-    }
-
-    function renderArchiveSelect() {
-      const sel = document.getElementById("archiveSelect");
       const dates = Array.from(new Set([
+        yest,
         ...reports.map(r => r.date),
-        ...Object.keys(vitalsByDate)
+        ...vitals.map(v => v.date)
       ])).sort().reverse();
 
-      if (!dates.length) {
-        sel.innerHTML = `<option value="">暂无历史</option>`;
-        return;
-      }
+      const sel = document.getElementById("dateSelect");
       const prev = sel.value;
-      sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join("");
+      sel.innerHTML = dates.map(d => `<option value="${d}">${d}${d === yest ? " · 最新复盘" : ""}</option>`).join("");
       sel.value = dates.includes(prev) ? prev : dates[0];
-      renderArchive();
+
+      const validCount = vitals.filter(v => v.metric_version !== "v1_legacy_pre_bed" && v.sleep_score != null).length;
+      document.getElementById("stageTag").textContent = validCount >= 14 ? "基线已稳" : `校准期 ${Math.max(validCount, 1)}/14`;
+
+      document.getElementById("todayCardTitle").textContent = `今天 · ${today}`;
+      document.getElementById("cutoffTip").style.display = isBeforeCutoff() ? "inline-block" : "none";
+
+      renderDateView();
+      renderTodayNotes();
+      renderMemories(mems);
     }
 
-    function renderArchive() {
-      const d = document.getElementById("archiveSelect").value;
-      const v = vitalsByDate[d];
-      const rep = reports.find(r => r.date === d);
-      document.getElementById("archiveMetrics").innerHTML = `
-        <div class="mini-card"><div class="k">睡眠</div><div class="v">${v?.sleep_score ?? "--"}</div></div>
-        <div class="mini-card"><div class="k">静息心率</div><div class="v">${v?.resting_hr ?? "--"}</div></div>
-        <div class="mini-card"><div class="k">HRV</div><div class="v" style="font-size:13px;">${formatHrv(v?.hrv_status)}</div></div>
-      `;
-      document.getElementById("archiveReport").innerHTML = mdToHtml(rep?.report_text);
+    function renderDateView() {
+      const date = document.getElementById("dateSelect").value;
+      const rep = reports.find(r => r.date === date);
+      const v = vitalsByDate[date];
+      const ctx = ctxByDate[date];
+      const todayCtx = ctxByDate[physioDateStr(0)];
+
+      const sleepM = mapSleep(v?.sleep_score);
+      const rhrM = mapRhr(v?.resting_hr, v?.extra_metrics?.resting_hr_7d_avg);
+      const hrvM = mapHrv(v?.hrv_status);
+
+      document.getElementById("mSleepState").textContent = sleepM.state;
+      document.getElementById("mSleepSub").textContent = sleepM.sub;
+      document.getElementById("mRhrState").textContent = rhrM.state;
+      document.getElementById("mRhrSub").textContent = rhrM.sub;
+      document.getElementById("mHrvState").textContent = hrvM.state;
+      document.getElementById("mHrvSub").textContent = hrvM.sub;
+
+      const ask = document.getElementById("askBubble");
+      const q = todayCtx?.prompt_question || ctx?.prompt_question;
+      if (q) { ask.textContent = q; ask.style.display = "block"; }
+      else { ask.style.display = "none"; }
+
+      document.getElementById("heroLabel").textContent = `${date} 复盘`;
+      document.getElementById("reportTitle").textContent = `${date} 洞察与今日选择`;
+      document.getElementById("reportHint").textContent = rep?.is_complete === false ? "待重算" : "";
+      document.getElementById("pendingTip").style.display = rep?.is_complete === false ? "block" : "none";
+
+      const rj = rep?.report_json;
+      const choiceGrid = document.getElementById("choiceGrid");
+
+      if (rj && rj.headline) {
+        document.getElementById("headlineText").textContent = rj.headline;
+        document.getElementById("reportBody").innerHTML = `<p>${esc(rj.causal_insight || "")}</p>`;
+        const move = (rj.today_choices?.move || "").trim();
+        const rest = (rj.today_choices?.rest || "").trim();
+        if (move || rest) {
+          document.getElementById("choiceMove").textContent = move || "按体感低强度过渡。";
+          document.getElementById("choiceRest").textContent = rest || "彻底减负，给明天留余量。";
+          choiceGrid.style.display = "grid";
+        } else {
+          choiceGrid.style.display = "none";
+        }
+      } else if (rep?.report_text) {
+        // 兼容旧版纯文本报告，自动去掉首行重复
+        const raw = rep.report_text.trim();
+        const parts = raw.split(/\n+/);
+        const head = parts[0].replace(/^[#*\s-]+/, "").replace(/\*\*/g, "").trim();
+        const body = parts.slice(1).join("\n").trim();
+        document.getElementById("headlineText").textContent = head || "状态已同步，先看下面判断。";
+        document.getElementById("reportBody").innerHTML = mdToHtml(body || "（等待新版深度重算）");
+        choiceGrid.style.display = "none";
+      } else {
+        document.getElementById("headlineText").textContent = v
+          ? "数据已同步，等待新一轮深度研判。"
+          : "还没接上新数据，先在下面记一句今天的状态。";
+        document.getElementById("reportBody").innerHTML = '<p class="muted">等待后台生成新一期报告。</p>';
+        choiceGrid.style.display = "none";
+      }
+    }
+
+    function renderTodayNotes() {
+      const today = physioDateStr(0);
+      const ctx = ctxByDate[today];
+      const entries = normalizeEntries(ctx);
+      const box = document.getElementById("todayNoteList");
+
+      if (!entries.length && !ctx?.subjective_feel) {
+        box.innerHTML = "";
+        return;
+      }
+
+      const feelHeader = ctx?.subjective_feel
+        ? `<div class="note-meta">当前体感：${esc(ctx.subjective_feel)}</div>`
+        : "";
+
+      box.innerHTML = feelHeader + entries.map((e, idx) => `
+        <div class="note-item">
+          <div class="note-text">${esc(e.text)}</div>
+          <div class="note-foot">
+            <span class="note-meta">${e.ts ? `记于 ${esc(e.ts)}` : `第 ${idx + 1} 条`}</span>
+            <div class="note-actions">
+              <button type="button" class="mini" onclick="editEntry(${idx})">编辑</button>
+              <button type="button" class="mini" onclick="moveEntryToYesterday(${idx})">移到昨天</button>
+              <button type="button" class="mini danger" onclick="deleteEntry(${idx})">删除</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /* ===== 6. 随手记读写、编辑、移到昨天、删除 ===== */
+    async function saveContextEntries(dateStr, entries, extraFields = {}) {
+      const existing = ctxByDate[dateStr];
+      const mergedText = entries.map(e => e.text).join("\n").trim() || null;
+      const payload = {
+        date: dateStr,
+        note_entries: entries,
+        user_reply: mergedText,
+        ...extraFields
+      };
+
+      const res = existing
+        ? await fetch(`${SUPABASE_URL}/rest/v1/daily_context?date=eq.${dateStr}`, {
+            method: "PATCH", headers: HEADERS, body: JSON.stringify(payload)
+          })
+        : await fetch(`${SUPABASE_URL}/rest/v1/daily_context`, {
+            method: "POST", headers: HEADERS, body: JSON.stringify(payload)
+          });
+      if (!res.ok) throw new Error("保存失败");
+    }
+
+    async function markReportForRecalc(dateStr) {
+      const rep = reports.find(r => r.date === dateStr);
+      if (rep) {
+        await fetch(`${SUPABASE_URL}/rest/v1/daily_reports?date=eq.${dateStr}`, {
+          method: "PATCH", headers: HEADERS, body: JSON.stringify({ is_complete: false })
+        });
+      }
+    }
+
+    async function submitNote() {
+      const inp = document.getElementById("noteInput");
+      const msg = document.getElementById("statusMsg");
+      const text = inp.value.trim();
+      if (!text && !selectedFeel) { msg.textContent = "先写一句或选个体感。"; return; }
+
+      const today = physioDateStr(0);
+      const existing = ctxByDate[today];
+      const entries = normalizeEntries(existing);
+      if (text) {
+        entries.push({ id: `n_${Date.now()}`, text, ts: timeTagNow() });
+      }
+
+      try {
+        await saveContextEntries(today, entries, {
+          source_status: "manual_estimated",
+          subjective_feel: selectedFeel || existing?.subjective_feel || null,
+          fact_source: "user_confirmed",
+          clarification_state: "confirmed"
+        });
+        inp.value = "";
+        msg.textContent = "已记到今天。";
+        await refreshAll();
+      } catch {
+        msg.textContent = "写入失败，请稍后重试。";
+      }
+    }
+
+    async function editEntry(idx) {
+      const today = physioDateStr(0);
+      const entries = normalizeEntries(ctxByDate[today]);
+      if (!entries[idx]) return;
+      const next = prompt("修改这条记录：", entries[idx].text);
+      if (next === null) return;
+      const trimmed = next.trim();
+      if (!trimmed) { deleteEntry(idx); return; }
+      entries[idx].text = trimmed;
+      await saveContextEntries(today, entries);
+      document.getElementById("statusMsg").textContent = "已更新。";
+      await refreshAll();
+    }
+
+    async function deleteEntry(idx) {
+      if (!confirm("确定删除这条记录？")) return;
+      const today = physioDateStr(0);
+      const entries = normalizeEntries(ctxByDate[today]);
+      entries.splice(idx, 1);
+      await saveContextEntries(today, entries);
+      document.getElementById("statusMsg").textContent = "已删除。";
+      await refreshAll();
+    }
+
+    async function moveEntryToYesterday(idx) {
+      const today = physioDateStr(0);
+      const yest = shiftDateStr(today, -1);
+      const todayEntries = normalizeEntries(ctxByDate[today]);
+      const target = todayEntries[idx];
+      if (!target) return;
+
+      todayEntries.splice(idx, 1);
+      const yestEntries = normalizeEntries(ctxByDate[yest]);
+      yestEntries.push({ ...target, moved_from: today });
+
+      await saveContextEntries(yest, yestEntries, {
+        source_status: "measured",
+        fact_source: "user_confirmed",
+        clarification_state: "confirmed"
+      });
+      await saveContextEntries(today, todayEntries);
+      await markReportForRecalc(yest);
+
+      document.getElementById("statusMsg").textContent = `已移到 ${yest}，下次运行自动重算。`;
+      await refreshAll();
     }
 
     function renderMemories(mems) {
       const el = document.getElementById("memList");
-      if (!mems.length) {
-        el.innerHTML = '<div class="muted">暂无已沉淀记忆。</div>';
-        return;
-      }
+      if (!mems.length) { el.innerHTML = '<div class="muted">暂无已沉淀记忆。</div>'; return; }
       el.innerHTML = mems.map(m => `
         <div class="mem-item">
           <div>
             <div>${esc(m.description)}</div>
-            <div class="mem-meta">${esc(m.memory_type || "memory")}${m.date ? " · " + esc(m.date) : ""}</div>
+            <div class="mem-meta">${esc(m.memory_type || "memory")} · ${esc(m.source_type || "confirmed")}</div>
           </div>
-          <button class="del-btn" onclick="deactivateMem(${m.id})">删除</button>
+          <button class="mini danger" onclick="deactivateMem(${m.id})">删除</button>
         </div>
       `).join("");
     }
@@ -1013,32 +747,6 @@
       refreshAll();
     }
 
-    async function saveRoutine() {
-      const status = document.getElementById("routineStatus");
-      const payload = {
-        workout_window: document.getElementById("workoutWindow").value.trim() || null,
-        days_per_week: Number(document.getElementById("daysPerWeek").value) || null,
-        note: document.getElementById("routineNote").value.trim() || "",
-        updated_at: new Date().toISOString()
-      };
-      const res = routineId
-        ? await fetch(`${SUPABASE_URL}/rest/v1/user_routine?id=eq.${routineId}`, {
-            method: "PATCH", headers: HEADERS, body: JSON.stringify(payload)
-          })
-        : await fetch(`${SUPABASE_URL}/rest/v1/user_routine`, {
-            method: "POST", headers: HEADERS, body: JSON.stringify(payload)
-          });
-      if (res.ok) {
-        status.className = "status-msg";
-        status.textContent = "已保存。";
-        refreshAll();
-      } else {
-        status.className = "status-msg err";
-        status.textContent = "保存失败。";
-      }
-    }
-
-    applyTheme(localStorage.getItem("fh_theme_mode") || "auto");
     refreshAll();
   </script>
 </body>
