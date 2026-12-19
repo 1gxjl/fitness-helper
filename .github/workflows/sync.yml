@@ -2,23 +2,30 @@ name: Sync Garmin to Supabase
 
 on:
   schedule:
-    # 泰国时间 08:00, 09:00, 10:00, 11:00, 13:00, 15:00（UTC 01-04,06,08）
+    # 对应泰国时间 08:00、09:00、10:00、11:00、13:00、15:00 自动巡检
+    # 已抓齐数据或用户开启【摘表休息】时直接秒退，不登录 Garmin
     - cron: '0 1-4,6,8 * * *'
   workflow_dispatch:
+    inputs:
+      skip_garmin:
+        description: '跳过 Garmin 登录，仅调云端大脑重算报告（防 429，默认勾选）'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: garmin-sync-40
+  group: garmin-sync-main
   cancel-in-progress: false
 
 jobs:
-  run-40:
+  sync:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 拉取代码
+      - name: 拉取仓库代码
         uses: actions/checkout@v4
 
       - name: 准备 Python 环境
@@ -26,25 +33,18 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 安装依赖
+      - name: 安装依赖并记录版本
         run: |
           pip install --upgrade pip
-          pip install garminconnect requests google-genai
+          pip install garminconnect requests
+          pip freeze | grep -iE '^(garminconnect|requests|garth)==' || true
 
-      - name: 1. 数据搬运工（Garmin 失败不阻断大脑）
+      - name: 全量抓取佳明并触发云端大脑
         env:
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          python fetch_garmin.py || echo "::warning::搬运工本轮跳过/失败，交由大脑做无表或补跑结算"
-
-      - name: 2. 分析大脑（三段式结算 + 主备模型 + 防污染）
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python brain_analyze.py
+          SKIP_GARMIN: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_garmin || false }}
+        run: python fetch_garmin.py
