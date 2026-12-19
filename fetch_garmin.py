@@ -1,5 +1,4 @@
 import os
-import sys
 import datetime
 from collections import defaultdict
 import requests
@@ -57,7 +56,7 @@ def call_brain_api(target_date, skip_if_complete=True):
             "target_date": target_date,
             "skip_if_complete": skip_if_complete,
         },
-        timeout=110,
+        timeout=120,
     )
     data = r.json() if r.text else {}
     if not r.ok or data.get("ok") is False:
@@ -65,7 +64,11 @@ def call_brain_api(target_date, skip_if_complete=True):
     if data.get("skipped"):
         print(f"brain-api 跳过：{data.get('reason')}")
     else:
-        print(f"brain-api 成功：model={data.get('model')} version={data.get('version')}")
+        print(
+            f"brain-api 成功：model={data.get('model')} "
+            f"version={data.get('version')} "
+            f"skipped_errors={data.get('skipped_errors') or []}"
+        )
 
 
 def ms_to_bkk_dt(ts_ms):
@@ -74,15 +77,14 @@ def ms_to_bkk_dt(ts_ms):
     return datetime.datetime.fromtimestamp(ts_ms / 1000.0, tz=BKK_TZ)
 
 
-def iso_gmt_to_bkk_hour(iso_str):
+def iso_gmt_to_bkk_dt(iso_str):
     if not iso_str:
         return None
     try:
         s = iso_str.replace("Z", "+00:00")
         if "+" not in s[10:] and "-" not in s[10:]:
             s += "+00:00"
-        dt = datetime.datetime.fromisoformat(s).astimezone(BKK_TZ)
-        return dt.hour
+        return datetime.datetime.fromisoformat(s).astimezone(BKK_TZ)
     except Exception:
         return None
 
@@ -96,43 +98,169 @@ def round_or_none(val, ndigits=1):
         return None
 
 
+def aggregate_hourly_rows(date_str, hr_data, stress_data, steps_data, resp_data, spo2_data, max_hour=23):
+    h_hr = defaultdict(list)
+    h_stress = defaultdict(list)
+    h_bb = defaultdict(list)
+    h_steps = defaultdict(int)
+    h_resp = defaultdict(list)
+    h_spo2 = defaultdict(list)
+    valid_hr_points = []
+    bb_points = []
+
+    for item in (hr_data.get("heartRateValues") or []):
+        if not item or len(item) < 2 or item[1] is None:
+            continue
+        ts_ms, hr = item[0], item[1]
+        if not (25 <= hr <= 240):
+            continue
+        dt = ms_to_bkk_dt(ts_ms)
+        if dt.date().isoformat() == date_str and dt.hour <= max_hour:
+            h_hr[dt.hour].append(int(hr))
+            valid_hr_points.append((ts_ms, int(hr)))
+
+    for item in (stress_data.get("stressValuesArray") or []):
+        if not item or len(item) < 2 or item[1] is None:
+            continue
+        ts_ms, sv = item[0], item[1]
+        if 1 <= sv <= 100:
+            dt = ms_to_bkk_dt(ts_ms)
+            if dt.date().isoformat() == date_str and dt.hour <= max_hour:
+                h_stress[dt.hour].append(int(sv))
+
+    for item in (stress_data.get("bodyBatteryValuesArray") or []):
+        if not item:
+            continue
+        ts_ms = item[0]
+        lvl = None
+        if len(item) >= 3 and isinstance(item[2], (int, float)):
+            lvl = int(item[2])
+        elif len(item) >= 2 and isinstance(item[1], (int, float)):
+            lvl = int(item[1])
+        if lvl is not None and 0 <= lvl <= 100:
+            dt = ms_to_bkk_dt(ts_ms)
+            bb_points.append((ts_ms, lvl))
+            if dt.date().isoformat() == date_str and dt.hour <= max_hour:
+                h_bb[dt.hour].append(lvl)
+
+    if isinstance(steps_data, list):
+        for seg in steps_data:
+            dt = iso_gmt_to_bkk_dt(seg.get("startGMT"))
+            st = seg.get("steps")
+            if dt and dt.date().isoformat() == date_str and dt.hour <= max_hour and isinstance(st, (int, float)):
+                h_steps[dt.hour] += int(st)
+
+    for item in (resp_data.get("respirationValuesArray") or []):
+        if item and len(item) >= 2 and isinstance(item[1], (int, float)) and item[1] > 0:
+            dt = ms_to_bkk_dt(item[0])
+            if dt.date().isoformat() == date_str and dt.hour <= max_hour:
+                h_resp[dt.hour].append(float(item[1]))
+
+    for item in (spo2_data.get("spO2HourlyAverages") or []):
+        if item and len(item) >= 2 and isinstance(item[1], (int, float)) and item[1] > 50:
+            dt = ms_to_bkk_dt(item[0])
+            if dt.date().isoformat() == date_str and dt.hour <= max_hour:
+                h_spo2[dt.hour].append(float(item[1]))
+
+    all_hours = sorted(set(h_hr) | set(h_stress) | set(h_bb) | set(h_steps) | set(h_resp) | set(h_spo2))
+    rows = []
+    covered_hours = 0
+    for hr_i in all_hours:
+        hrs = h_hr.get(hr_i, [])
+        strs = h_stress.get(hr_i, [])
+        bbs = h_bb.get(hr_i, [])
+        resps = h_resp.get(hr_i, [])
+        spo2s = h_spo2.get(hr_i, [])
+        if len(hrs) >= 3:
+            covered_hours += 1
+        rows.append({
+            "date": date_str,
+            "hour": hr_i,
+            "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
+            "max_hr": max(hrs) if hrs else None,
+            "min_hr": min(hrs) if hrs else None,
+            "avg_stress": round(sum(strs) / len(strs)) if strs else None,
+            "max_stress": max(strs) if strs else None,
+            "body_battery": bbs[-1] if bbs else None,
+            "bb_delta": (bbs[-1] - bbs[0]) if len(bbs) >= 2 else None,
+            "steps": h_steps.get(hr_i) if hr_i in h_steps else None,
+            "respiration": round(sum(resps) / len(resps), 1) if resps else None,
+            "spo2": round(sum(spo2s) / len(spo2s), 1) if spo2s else None,
+            "wear_samples": len(hrs),
+        })
+
+    return rows, covered_hours, valid_hr_points, bb_points
+
+
+def scan_anomalies(valid_hr_points):
+    anomalies = []
+    hr_th = 110
+    min_dur_ms = 15 * 60 * 1000
+    max_gap_ms = 6 * 60 * 1000
+    seg_start = None
+    last_high = None
+    seg_hrs = []
+    for ts_ms, hr in valid_hr_points:
+        if hr >= hr_th:
+            if seg_start is None:
+                seg_start = ts_ms
+                seg_hrs = [hr]
+            else:
+                seg_hrs.append(hr)
+            last_high = ts_ms
+        else:
+            if seg_start is not None and (ts_ms - last_high) > max_gap_ms:
+                if (last_high - seg_start) >= min_dur_ms:
+                    anomalies.append({
+                        "time_range": f"{ms_to_bkk_dt(seg_start).strftime('%H:%M')}-{ms_to_bkk_dt(last_high).strftime('%H:%M')}",
+                        "duration_min": round((last_high - seg_start) / 60000),
+                        "avg_hr": round(sum(seg_hrs) / len(seg_hrs)),
+                        "max_hr": max(seg_hrs),
+                    })
+                seg_start = None
+                last_high = None
+                seg_hrs = []
+    if seg_start is not None and (last_high - seg_start) >= min_dur_ms:
+        anomalies.append({
+            "time_range": f"{ms_to_bkk_dt(seg_start).strftime('%H:%M')}-{ms_to_bkk_dt(last_high).strftime('%H:%M')}",
+            "duration_min": round((last_high - seg_start) / 60000),
+            "avg_hr": round(sum(seg_hrs) / len(seg_hrs)),
+            "max_hr": max(seg_hrs),
+        })
+    return anomalies
+
+
 def main():
     print(f"=== 健身小助手 6.0 同步启动 | 泰国时间 {NOW_BKK.strftime('%Y-%m-%d %H:%M')} | 结算日 {TARGET_DATE} ===")
 
-    # 1. 手动测试跳过 Garmin 开关：直接调云端大脑
     if SKIP_GARMIN:
         print("检测到 SKIP_GARMIN=true，跳过 Garmin 登录，直接触发 brain-api。")
         call_brain_api(TARGET_DATE, skip_if_complete=False)
         return
 
-    # 2. 双重防重复锁：已抓到睡眠分且完整报告已存在 -> 秒退省 429
     rep_rows = sb_get(f"/rest/v1/daily_reports?date=eq.{TARGET_DATE}&select=date,is_complete")
     vit_rows = sb_get(f"/rest/v1/daily_vitals?date=eq.{TARGET_DATE}&source=eq.garmin&select=id,sleep_score,wear_coverage_pct")
     if rep_rows and rep_rows[0].get("is_complete") is True and vit_rows and vit_rows[0].get("sleep_score") is not None:
         print(f"{TARGET_DATE} 睡眠数据与完整报告均已就位，本次巡检直接退出，不登录 Garmin。")
         return
 
-    # 3. 摘表休息开关检查：开启时直接跳过 Garmin 登录，仍由 brain-api 出无表早报
     ctx_rows = sb_get(f"/rest/v1/daily_context?date=in.({WAKE_DATE},{TARGET_DATE})&select=date,unworn_mode")
     if any(c.get("unworn_mode") is True for c in ctx_rows):
         print("检测到用户开启【摘表休息】，跳过 Garmin 登录，直接生成无表早报。")
         call_brain_api(TARGET_DATE, skip_if_complete=True)
         return
 
-    # 4. 如果手表数据已抓齐但早报还没出，直接跳过登录补调大脑
     if vit_rows and vit_rows[0].get("sleep_score") is not None and vit_rows[0].get("wear_coverage_pct") is not None:
         print(f"{TARGET_DATE} 手表数据已入库，跳过 Garmin 登录，直接补调 brain-api。")
         call_brain_api(TARGET_DATE, skip_if_complete=True)
         return
 
-    # 5. 登录 Garmin 国际区
     if not EMAIL or not PASSWORD:
         raise RuntimeError("缺少 GARMIN_EMAIL 或 GARMIN_PASSWORD")
-    print(f"正在登录 Garmin，全量抓取 {TARGET_DATE}（及 {WAKE_DATE} 醒来恢复）...")
+    print(f"正在登录 Garmin，全量抓取 {TARGET_DATE}（及 {WAKE_DATE} 跨午夜 00:00–04:00 与醒来恢复）...")
     client = Garmin(EMAIL, PASSWORD)
     client.login()
 
-    # 6. 全量抓取日级与恢复数据（按需回退日期）
     stats = safe_call(client.get_stats, TARGET_DATE, label="get_stats") or {}
     wake_stats = safe_call(client.get_stats, WAKE_DATE, label="get_stats(wake)") or {}
 
@@ -156,150 +284,31 @@ def main():
     t_status = safe_call(client.get_training_status, TARGET_DATE, label="get_training_status")
     body_comp = safe_call(client.get_body_composition, TARGET_DATE, label="get_body_composition")
 
-    # 7. 全量抓取 24 小时时段明细（心率、压力、电量、步数、呼吸、血氧）
+    # 结算日 24 小时全维度明细
     hr_data = safe_call(client.get_heart_rates, TARGET_DATE, label="get_heart_rates") or {}
     stress_data = safe_call(client.get_stress_data, TARGET_DATE, label="get_stress_data") or {}
     steps_data = safe_call(client.get_steps_data, TARGET_DATE, label="get_steps_data") or []
     resp_data = safe_call(client.get_respiration_data, TARGET_DATE, label="get_respiration_data") or {}
     spo2_data = safe_call(client.get_spo2_data, TARGET_DATE, label="get_spo2_data") or {}
 
-    # 8. 聚合 24 小时全维度切片 + 扫描心率飙升段（允许 <6 分钟组间歇）
-    h_hr = defaultdict(list)
-    h_stress = defaultdict(list)
-    h_bb = defaultdict(list)
-    h_steps = defaultdict(int)
-    h_resp = defaultdict(list)
-    h_spo2 = defaultdict(list)
-    anomalies = []
+    hourly_rows, covered_hours, valid_hr_points, bb_target = aggregate_hourly_rows(
+        TARGET_DATE, hr_data, stress_data, steps_data, resp_data, spo2_data, max_hour=23
+    )
+    wear_coverage_pct = round((covered_hours / 24.0) * 100, 1) if hourly_rows else 0.0
+    anomalies = scan_anomalies(valid_hr_points)
 
-    hr_values = hr_data.get("heartRateValues") or []
-    valid_hr_points = []
-    for item in hr_values:
-        if not item or len(item) < 2 or item[1] is None:
-            continue
-        ts_ms, hr = item[0], item[1]
-        if not (25 <= hr <= 240):
-            continue
-        dt = ms_to_bkk_dt(ts_ms)
-        if dt.date().isoformat() == TARGET_DATE:
-            h_hr[dt.hour].append(int(hr))
-            valid_hr_points.append((ts_ms, int(hr)))
+    # 跨午夜补抓：醒来日 00:00–04:00（熬夜玩手机/晚睡时段不留盲区）
+    w_hr_data = safe_call(client.get_heart_rates, WAKE_DATE, label="get_heart_rates(wake)") or {}
+    w_stress_data = safe_call(client.get_stress_data, WAKE_DATE, label="get_stress_data(wake)") or {}
+    w_steps_data = safe_call(client.get_steps_data, WAKE_DATE, label="get_steps_data(wake)") or []
+    w_resp_data = safe_call(client.get_respiration_data, WAKE_DATE, label="get_respiration_data(wake)") or {}
+    w_spo2_data = safe_call(client.get_spo2_data, WAKE_DATE, label="get_spo2_data(wake)") or {}
 
-    # 扫描 >=110 bpm 持续 >=15 分钟（允许 <6 分钟组间歇）
-    HR_TH = 110
-    MIN_DUR_MS = 15 * 60 * 1000
-    MAX_GAP_MS = 6 * 60 * 1000
-    seg_start = None
-    last_high = None
-    seg_hrs = []
-    for ts_ms, hr in valid_hr_points:
-        if hr >= HR_TH:
-            if seg_start is None:
-                seg_start = ts_ms
-                seg_hrs = [hr]
-            else:
-                seg_hrs.append(hr)
-            last_high = ts_ms
-        else:
-            if seg_start is not None and (ts_ms - last_high) > MAX_GAP_MS:
-                if (last_high - seg_start) >= MIN_DUR_MS:
-                    anomalies.append({
-                        "time_range": f"{ms_to_bkk_dt(seg_start).strftime('%H:%M')}-{ms_to_bkk_dt(last_high).strftime('%H:%M')}",
-                        "duration_min": round((last_high - seg_start) / 60000),
-                        "avg_hr": round(sum(seg_hrs) / len(seg_hrs)),
-                        "max_hr": max(seg_hrs),
-                    })
-                seg_start = None
-                last_high = None
-                seg_hrs = []
-    if seg_start is not None and (last_high - seg_start) >= MIN_DUR_MS:
-        anomalies.append({
-            "time_range": f"{ms_to_bkk_dt(seg_start).strftime('%H:%M')}-{ms_to_bkk_dt(last_high).strftime('%H:%M')}",
-            "duration_min": round((last_high - seg_start) / 60000),
-            "avg_hr": round(sum(seg_hrs) / len(seg_hrs)),
-            "max_hr": max(seg_hrs),
-        })
+    late_night_rows, _, _, bb_wake = aggregate_hourly_rows(
+        WAKE_DATE, w_hr_data, w_stress_data, w_steps_data, w_resp_data, w_spo2_data, max_hour=4
+    )
 
-    # 压力与电量按小时聚合
-    for item in (stress_data.get("stressValuesArray") or []):
-        if not item or len(item) < 2 or item[1] is None:
-            continue
-        ts_ms, sv = item[0], item[1]
-        if 1 <= sv <= 100:
-            dt = ms_to_bkk_dt(ts_ms)
-            if dt.date().isoformat() == TARGET_DATE:
-                h_stress[dt.hour].append(int(sv))
-
-    bb_timeline = []
-    for item in (stress_data.get("bodyBatteryValuesArray") or []):
-        if not item:
-            continue
-        ts_ms = item[0]
-        lvl = None
-        if len(item) >= 3 and isinstance(item[2], (int, float)):
-            lvl = int(item[2])
-        elif len(item) >= 2 and isinstance(item[1], (int, float)):
-            lvl = int(item[1])
-        if lvl is not None and 0 <= lvl <= 100:
-            dt = ms_to_bkk_dt(ts_ms)
-            bb_timeline.append((ts_ms, lvl))
-            if dt.date().isoformat() == TARGET_DATE:
-                h_bb[dt.hour].append(lvl)
-
-    # 步数按小时聚合
-    if isinstance(steps_data, list):
-        for seg in steps_data:
-            hr_idx = iso_gmt_to_bkk_hour(seg.get("startGMT"))
-            st = seg.get("steps")
-            if hr_idx is not None and isinstance(st, (int, float)):
-                h_steps[hr_idx] += int(st)
-
-    # 呼吸按小时聚合
-    for item in (resp_data.get("respirationValuesArray") or []):
-        if item and len(item) >= 2 and isinstance(item[1], (int, float)) and item[1] > 0:
-            dt = ms_to_bkk_dt(item[0])
-            if dt.date().isoformat() == TARGET_DATE:
-                h_resp[dt.hour].append(float(item[1]))
-
-    # 血氧按小时聚合
-    for item in (spo2_data.get("spO2HourlyAverages") or []):
-        if item and len(item) >= 2 and isinstance(item[1], (int, float)) and item[1] > 50:
-            dt = ms_to_bkk_dt(item[0])
-            if dt.date().isoformat() == TARGET_DATE:
-                h_spo2[dt.hour].append(float(item[1]))
-
-    # 组装 hourly_hr 入库行 + 计算佩戴覆盖度
-    all_hours = sorted(set(h_hr) | set(h_stress) | set(h_bb) | set(h_steps) | set(h_resp) | set(h_spo2))
-    hourly_rows = []
-    covered_hours = 0
-    for hr_i in all_hours:
-        hrs = h_hr.get(hr_i, [])
-        strs = h_stress.get(hr_i, [])
-        bbs = h_bb.get(hr_i, [])
-        resps = h_resp.get(hr_i, [])
-        spo2s = h_spo2.get(hr_i, [])
-        if len(hrs) >= 3:
-            covered_hours += 1
-        row = {
-            "date": TARGET_DATE,
-            "hour": hr_i,
-            "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
-            "max_hr": max(hrs) if hrs else None,
-            "min_hr": min(hrs) if hrs else None,
-            "avg_stress": round(sum(strs) / len(strs)) if strs else None,
-            "max_stress": max(strs) if strs else None,
-            "body_battery": bbs[-1] if bbs else None,
-            "bb_delta": (bbs[-1] - bbs[0]) if len(bbs) >= 2 else None,
-            "steps": h_steps.get(hr_i) if hr_i in h_steps else None,
-            "respiration": round(sum(resps) / len(resps), 1) if resps else None,
-            "spo2": round(sum(spo2s) / len(spo2s), 1) if spo2s else None,
-            "wear_samples": len(hrs),
-        }
-        hourly_rows.append(row)
-
-    wear_coverage_pct = round((covered_hours / 24.0) * 100, 1) if all_hours else 0.0
-
-    # 9. 提取核心生理指标与完整 extra_metrics
+    # 提取核心生理指标
     sleep_score = sleep_dto.get("sleepScores", {}).get("overall", {}).get("value")
     sleep_sec = sleep_dto.get("sleepTimeSeconds")
     deep_sec = sleep_dto.get("deepSleepSeconds")
@@ -308,19 +317,25 @@ def main():
     awake_sec = sleep_dto.get("awakeSleepSeconds")
     nap_sec = sleep_dto.get("napTimeSeconds")
 
+    sleep_start_ms = sleep_dto.get("sleepStartTimestampGMT")
+    sleep_end_ms = sleep_dto.get("sleepEndTimestampGMT")
+    sleep_start_str = ms_to_bkk_dt(sleep_start_ms).strftime("%H:%M") if sleep_start_ms else None
+    sleep_end_str = ms_to_bkk_dt(sleep_end_ms).strftime("%H:%M") if sleep_end_ms else None
+
+    # 睡前电量：优先取真实入睡时刻 sleep_start_ms 之前的最后一个电量点
+    all_bb = sorted(bb_target + bb_wake, key=lambda x: x[0])
+    pre_bed_bb = None
+    if sleep_start_ms and all_bb:
+        before_sleep = [lvl for ts_ms, lvl in all_bb if ts_ms <= sleep_start_ms]
+        if before_sleep:
+            pre_bed_bb = before_sleep[-1]
+    if pre_bed_bb is None:
+        pre_bed_bb = bb_target[-1][1] if bb_target else stats.get("bodyBatteryLowestValue")
+
     resting_hr = wake_stats.get("restingHeartRate") or stats.get("restingHeartRate")
     wake_bb = wake_stats.get("bodyBatteryHighestValue") or wake_stats.get("bodyBatteryMostRecentValue") or stats.get("bodyBatteryMostRecentValue")
-    pre_bed_bb = bb_timeline[-1][1] if bb_timeline else stats.get("bodyBatteryLowestValue")
     hrv_status = hrv_summary.get("status") or "UNKNOWN"
 
-    sleep_start_str = None
-    sleep_end_str = None
-    if sleep_dto.get("sleepStartTimestampGMT"):
-        sleep_start_str = ms_to_bkk_dt(sleep_dto["sleepStartTimestampGMT"]).strftime("%H:%M")
-    if sleep_dto.get("sleepEndTimestampGMT"):
-        sleep_end_str = ms_to_bkk_dt(sleep_dto["sleepEndTimestampGMT"]).strftime("%H:%M")
-
-    # 训练准备度 / 训练负荷 / VO2 Max / 体成分（兼容不同手表型号结构）
     readiness_score = None
     if isinstance(readiness, list) and readiness:
         readiness_score = readiness[0].get("score")
@@ -394,7 +409,6 @@ def main():
     }
     extra_metrics = {k: v for k, v in extra_metrics.items() if v is not None}
 
-    # 10. 写入 daily_vitals 与 hourly_hr
     vitals_payload = {
         "date": TARGET_DATE,
         "source": "garmin",
@@ -422,18 +436,21 @@ def main():
             headers=HEADERS,
             timeout=30,
         ).raise_for_status()
-    print(f"daily_vitals 写入完成：sleep={sleep_score} rhr={resting_hr} hrv={hrv_status} bb={wake_bb} wear={wear_coverage_pct}%")
+    print(
+        f"daily_vitals 写入完成：sleep={sleep_score} ({sleep_start_str}-{sleep_end_str}) "
+        f"rhr={resting_hr} hrv={hrv_status} bb={pre_bed_bb}->{wake_bb} wear={wear_coverage_pct}%"
+    )
 
-    if hourly_rows:
+    all_hourly_rows = hourly_rows + late_night_rows
+    if all_hourly_rows:
         requests.post(
             f"{SUPABASE_URL}/rest/v1/hourly_hr?on_conflict=date,hour",
-            json=hourly_rows,
+            json=all_hourly_rows,
             headers=UPSERT_HEADERS,
             timeout=30,
         ).raise_for_status()
-        print(f"hourly_hr 全维度切片写入完成：{len(hourly_rows)} 小时")
+        print(f"hourly_hr 全维度切片写入完成：{len(hourly_rows)} 小时 + 跨午夜 {len(late_night_rows)} 小时")
 
-    # 11. 抓取近 2 天所有主动运动记录（garmin_activities）含心率区间与分段
     acts = safe_call(client.get_activities_by_date, PREV_DATE, WAKE_DATE, label="get_activities_by_date") or []
     act_rows = []
     for a in acts:
@@ -508,7 +525,6 @@ def main():
         ).raise_for_status()
         print(f"garmin_activities 写入完成：{len(act_rows)} 条主动运动")
 
-    # 12. 决定是否触发云端大脑：抓到睡眠分立刻出报；没抓到则等到 15:00 兜底出无表报告
     if sleep_score is not None:
         call_brain_api(TARGET_DATE, skip_if_complete=True)
     elif NOW_BKK.hour >= 15:
