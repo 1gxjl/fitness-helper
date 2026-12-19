@@ -69,7 +69,6 @@
       gap: 14px;
     }
 
-    /* 顶部栏 */
     .topbar {
       display: flex;
       align-items: center;
@@ -126,7 +125,6 @@
     }
     button.ctrl:active { opacity: 0.75; }
 
-    /* 回看条 */
     .history-bar {
       display: flex;
       align-items: center;
@@ -141,7 +139,6 @@
     }
     .history-bar strong { color: var(--text); }
 
-    /* 通用卡片 */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -175,7 +172,6 @@
       font-weight: 500;
     }
 
-    /* 卡片一：定调 + 3指标 + 趋势 */
     .headline {
       font-size: 19px;
       font-weight: 700;
@@ -297,7 +293,6 @@
       border-radius: 8px;
     }
 
-    /* 卡片二：洞察与选择 */
     .diff-box {
       background: var(--surface);
       border-left: 3px solid var(--accent);
@@ -378,7 +373,6 @@
       line-height: 1.45;
     }
 
-    /* 卡片三：统一质感（克制单色层次） */
     .c3-block {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -398,7 +392,6 @@
       gap: 8px;
     }
 
-    /* 摘表开关 */
     .toggle-btn {
       font-size: 12px;
       padding: 4px 10px;
@@ -416,7 +409,6 @@
       font-weight: 600;
     }
 
-    /* 多条追问 */
     .prompt-item {
       background: var(--card);
       border: 1px solid var(--border);
@@ -447,6 +439,35 @@
       cursor: pointer;
     }
     .opt-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+    .opt-btn.ghost {
+      border-style: dashed;
+      background: transparent;
+      color: var(--text-2);
+    }
+    .opt-btn.skip {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-3);
+      padding: 6px 8px;
+    }
+    .custom-ans-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .custom-ans-input {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .custom-ans-input:focus { border-color: var(--accent); }
+
     .answered-bar {
       font-size: 12.5px;
       color: var(--text-3);
@@ -463,7 +484,6 @@
       color: var(--text-2);
     }
 
-    /* 5档体感 */
     .feel-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -487,7 +507,6 @@
       font-weight: 700;
     }
 
-    /* 对话输入与对话流 */
     .date-pills { display: inline-flex; gap: 4px; }
     .date-pill {
       font-size: 12px;
@@ -564,23 +583,25 @@
       padding: 10px 12px;
       font-size: 13.5px;
       line-height: 1.6;
+      max-width: 92%;
     }
     .chat-msg.user {
+      align-self: flex-end;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
     }
     .chat-msg.assistant {
+      align-self: flex-start;
       background: var(--card);
       border: 1px solid var(--border-strong);
       color: var(--text);
     }
-    .chat-meta {
-      font-size: 11px;
+    .chat-ts {
+      font-size: 10.5px;
       color: var(--text-3);
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
+      margin-top: 4px;
+      text-align: right;
     }
     .watch-list {
       margin: 8px 0 0;
@@ -627,7 +648,6 @@
       flex-wrap: wrap;
     }
 
-    /* 卡片四：档案与记忆（支持一键收起） */
     .tab-row {
       display: flex;
       align-items: center;
@@ -746,12 +766,13 @@
       memories: [],
       activities: [],
       selectedDate: null,
-      compareMode: "prev", // prev | d7 | d14
-      activeMetric: null,  // sleep | rhr | hrv
-      noteTargetOffset: 0, // 0 today | -1 yesterday | -2 daybefore
+      compareMode: "prev",
+      activeMetric: null,
+      noteTargetOffset: 0,
+      customPromptOpenId: null,
       archiveCollapsed: localStorage.getItem("fh_archive_collapsed") === "1",
       archiveShowAll: false,
-      archiveTab: "timeline", // timeline | memory
+      archiveTab: "timeline",
       sendingChat: false,
       regenerating: false,
       chatError: "",
@@ -759,7 +780,6 @@
       draftText: "",
     };
 
-    /* ===== 主题纯跟随系统 ===== */
     const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
     function applyTheme() {
       const dark = state.themeMode === "dark" || (state.themeMode === "auto" && mediaDark.matches);
@@ -770,7 +790,6 @@
     });
     applyTheme();
 
-    /* ===== 日期与工具函数 ===== */
     function physioToday(offsetDays = 0) {
       return new Date(Date.now() + BKK_OFFSET_MS - 4 * 3600000 + offsetDays * 86400000)
         .toISOString()
@@ -835,7 +854,6 @@
       return "底盘平稳";
     }
 
-    /* ===== 数据库与云端大脑请求 ===== */
     async function sbReq(path, opts = {}) {
       const headers = {
         apikey: SUPABASE_KEY,
@@ -884,28 +902,23 @@
       state.memories = memories || [];
       state.activities = activities || [];
 
-      const latestSettlement = getLatestSettlementDate();
-      if (!state.selectedDate) state.selectedDate = latestSettlement;
+      if (!state.selectedDate) state.selectedDate = getLatestSettlementDate();
       render();
     }
 
     function getCleanVitals() {
       return state.vitals.filter((v) => v.metric_version !== "v1_legacy_pre_bed");
     }
-
     function getLatestSettlementDate() {
-      const y = physioToday(-1);
       if (state.reports.length) return state.reports[0].date;
       if (state.vitals.length) return state.vitals[0].date;
-      return y;
+      return physioToday(-1);
     }
-
     function findVital(d) { return state.vitals.find((x) => x.date === d) || null; }
     function findReport(d) { return state.reports.find((x) => x.date === d) || null; }
     function findCtx(d) { return state.contexts.find((x) => x.date === d) || null; }
     function findActs(d) { return state.activities.filter((x) => x.date === d); }
 
-    /* ===== 对比基线与趋势图 ===== */
     function calcCompare(metricKey, targetDate) {
       const clean = getCleanVitals().slice().sort((a, b) => a.date.localeCompare(b.date));
       const idx = clean.findIndex((v) => v.date === targetDate);
@@ -982,6 +995,11 @@
       if (!vital) return "";
       const ex = vital.extra_metrics || {};
       const chips = [];
+      if (ex.sleep_start && ex.sleep_end) {
+        chips.push(`入睡–起床 ${ex.sleep_start}–${ex.sleep_end}`);
+      } else if (ex.sleep_start) {
+        chips.push(`入睡 ${ex.sleep_start}`);
+      }
       const sleepMin = ex.sleep_duration_min ?? (ex.sleep_duration_sec ? ex.sleep_duration_sec / 60 : null);
       if (sleepMin != null) chips.push(`总睡眠 ${fmtDuration(sleepMin)}`);
       if (ex.deep_sleep_min != null) chips.push(`深睡 ${fmtDuration(ex.deep_sleep_min)}`);
@@ -1004,7 +1022,6 @@
       return chips.map((c) => `<span class="detail-chip">${esc(c)}</span>`).join("");
     }
 
-    /* ===== 交互动作 ===== */
     async function saveFeel(feel) {
       const today = physioToday(0);
       const cur = findCtx(today);
@@ -1044,17 +1061,18 @@
       await loadAll();
     }
 
-    async function answerPrompt(questionId, answer) {
+    async function answerPrompt(questionId, answer, skipped = false) {
       const today = physioToday(0);
       try {
-        await callBrain({ action: "answer_question", date: today, question_id: questionId, answer });
+        await callBrain({ action: "answer_question", date: today, question_id: questionId, answer, skipped });
+        state.customPromptOpenId = null;
         await loadAll();
       } catch (e) {
-        alert("保存追问回答失败：" + e.message);
+        alert("保存失败：" + e.message);
       }
     }
 
-    async function sendPartnerChat(targetDateOverride = null) {
+    async function sendChatMessage(targetDateOverride = null) {
       const el = document.getElementById(targetDateOverride ? "histNoteInput" : "chatInput");
       const text = (el ? el.value : state.draftText).trim();
       if (!text || state.sendingChat) return;
@@ -1065,7 +1083,6 @@
       render();
 
       try {
-        // 同步记入 note_entries，确保永久事实层与档案时间线完整保留
         const cur = findCtx(noteDate);
         const prevNotes = Array.isArray(cur?.note_entries) ? cur.note_entries : [];
         const ts = new Date(Date.now() + BKK_OFFSET_MS).toISOString().slice(11, 16);
@@ -1085,12 +1102,11 @@
           });
         }
 
-        // 调用 10 秒搭档商量接口
         await callBrain({ action: "chat", date: noteDate, message: text });
         state.draftText = "";
         await loadAll();
       } catch (e) {
-        state.chatError = "搭档回复失败：" + e.message;
+        state.chatError = "回复失败：" + e.message;
       } finally {
         state.sendingChat = false;
         render();
@@ -1171,7 +1187,6 @@
       rec.start();
     }
 
-    /* ===== 主渲染 ===== */
     function render() {
       const app = document.getElementById("app");
       const today = physioToday(0);
@@ -1189,7 +1204,6 @@
         new Set([...state.reports.map((r) => r.date), ...state.vitals.map((v) => v.date)])
       ).sort((a, b) => b.localeCompare(a));
 
-      // 卡片一数据
       const sleepCmp = calcCompare("sleep", selDate);
       const rhrCmp = calcCompare("rhr", selDate);
       const hrvCmp = calcCompare("hrv", selDate);
@@ -1218,7 +1232,6 @@
         `;
       }
 
-      // 卡片二：原话回显
       const quoteParts = [];
       if (selCtx?.subjective_feel) quoteParts.push(`体感：${selCtx.subjective_feel}`);
       if (selCtx?.user_reply) quoteParts.push(selCtx.user_reply);
@@ -1227,22 +1240,21 @@
       const dims = rj.dimensions || {};
       const choices = Array.isArray(rj.dynamic_choices) ? rj.dynamic_choices : [];
 
-      // 卡片三：多条追问
-      let promptItems = Array.isArray(todayCtx?.prompt_items) && todayCtx.prompt_items.length
+      const promptItems = Array.isArray(todayCtx?.prompt_items) && todayCtx.prompt_items.length
         ? todayCtx.prompt_items
         : (todayCtx?.prompt_question
             ? [{
                 id: "legacy_q",
-                topic: "数据对账",
+                topic: "日常确认",
                 question: todayCtx.prompt_question,
                 options: Array.isArray(todayCtx.prompt_options) ? todayCtx.prompt_options : [],
                 answer: todayCtx.prompt_answer || null,
+                skipped: false,
               }]
             : []);
-      const openPrompts = promptItems.filter((p) => !p.answer);
+      const openPrompts = promptItems.filter((p) => !p.answer && !p.skipped);
       const donePrompts = promptItems.filter((p) => Boolean(p.answer));
 
-      // 卡片三：当前选中输入日期的对话流与文字记录
       const noteDate = physioToday(state.noteTargetOffset);
       const noteCtx = findCtx(noteDate);
       const chatEntries = Array.isArray(noteCtx?.chat_entries) ? noteCtx.chat_entries : [];
@@ -1250,7 +1262,6 @@
         ? noteCtx.note_entries.filter((e) => e.kind !== "question_answer")
         : [];
 
-      // 卡片四：时间线聚合日期
       const timelineDates = Array.from(
         new Set([
           today,
@@ -1263,7 +1274,6 @@
       const visibleTimelineDates = state.archiveShowAll ? timelineDates : timelineDates.slice(0, 1);
 
       app.innerHTML = `
-        <!-- 顶部栏 -->
         <div class="topbar">
           <div class="brand">
             <h1>健身小助手</h1>
@@ -1284,7 +1294,7 @@
           </div>
         ` : ""}
 
-        <!-- 卡片一：主卡 + 定调 + 真实趋势 -->
+        <!-- 卡片一 -->
         <div class="card">
           <div class="card-head">
             <div class="card-title">${selDate} ${weekdayZh(selDate)} 结算状态</div>
@@ -1326,11 +1336,11 @@
           ${trendHtml}
         </div>
 
-        <!-- 卡片二：洞察与动态选择 -->
+        <!-- 卡片二 -->
         <div class="card">
           <div class="card-head">
             <div class="card-title">${selDate} 洞察与选择</div>
-            ${report?.report_version ? `<span class="meta-pill">${esc(report.report_version.replace("updated_", "已补充更新 "))}</span>` : ""}
+            ${report?.report_version ? `<span class="meta-pill">${esc(report.report_version.replace("updated_", "已更新 "))}</span>` : ""}
           </div>
 
           ${report?.update_diff ? `<div class="diff-box"><strong>本次更新变化：</strong>${esc(report.update_diff)}</div>` : ""}
@@ -1365,7 +1375,7 @@
         </div>
 
         ${!isHistory ? `
-          <!-- 卡片三：统一视觉工作台 -->
+          <!-- 卡片三 -->
           <div class="card">
             <div class="card-head">
               <div class="card-title">今天 · ${today} ${weekdayZh(today)}</div>
@@ -1377,21 +1387,29 @@
             ${(openPrompts.length || donePrompts.length) ? `
               <div class="c3-block">
                 <div class="c3-label">
-                  <span>数据对账追问（点一下即存，不想答可忽略）</span>
-                  <span>${openPrompts.length ? `待确认 ${openPrompts.length} 条` : "已全部回应"}</span>
+                  <span>日常确认（点一下即存，不想答可跳过）</span>
+                  <span>${openPrompts.length ? `待确认 ${openPrompts.length} 条` : "已全部处理"}</span>
                 </div>
                 ${openPrompts.map((p) => `
                   <div class="prompt-item">
-                    <span class="prompt-topic">${esc(p.topic || "数据对账")}</span>
+                    <span class="prompt-topic">${esc(p.topic || "日常确认")}</span>
                     <div class="prompt-q">${esc(p.question)}</div>
                     <div class="opt-row">
                       ${(p.options || []).map((opt) => `<button class="opt-btn" data-qid="${esc(p.id)}" data-ans="${esc(opt)}">${esc(opt)}</button>`).join("")}
+                      <button class="opt-btn ghost" data-custom-open="${esc(p.id)}">自己写一句</button>
+                      <button class="opt-btn skip" data-skip-qid="${esc(p.id)}">跳过</button>
                     </div>
+                    ${state.customPromptOpenId === p.id ? `
+                      <div class="custom-ans-row">
+                        <input type="text" class="custom-ans-input" id="customAnsInput_${esc(p.id)}" placeholder="直接说真实情况，比如：单纯玩手机晚了" />
+                        <button class="btn-primary" style="padding:6px 12px;font-size:12.5px;" data-custom-save="${esc(p.id)}">保存</button>
+                      </div>
+                    ` : ""}
                   </div>
                 `).join("")}
                 ${donePrompts.length ? `
                   <div class="answered-bar">
-                    ${donePrompts.map((p) => `<span class="answered-pill">已答 · ${esc(p.topic || "追问")}：${esc(p.answer)}</span>`).join("")}
+                    ${donePrompts.map((p) => `<span class="answered-pill">已记 · ${esc(p.topic || "确认")}：${esc(p.answer)}</span>`).join("")}
                   </div>
                 ` : ""}
               </div>
@@ -1408,20 +1426,20 @@
 
             <div class="c3-block">
               <div class="c3-label">
-                <span>记录与搭档商量（事件 + 你的想法）</span>
+                <span>随时记一句</span>
                 <div class="date-pills">
                   <button class="date-pill ${state.noteTargetOffset === 0 ? "active" : ""}" data-noff="0">今天</button>
                   <button class="date-pill ${state.noteTargetOffset === -1 ? "active" : ""}" data-noff="-1">昨天</button>
                   <button class="date-pill ${state.noteTargetOffset === -2 ? "active" : ""}" data-noff="-2">前天</button>
                 </div>
               </div>
-              <textarea id="chatInput" class="chat-input" placeholder="说说刚发生的事，或者你的打算/反驳（比如：今天还是想去练背、晚上打算少吃碳水）——搭档 10 秒左右直接回复你注意什么。">${esc(state.draftText)}</textarea>
+              <textarea id="chatInput" class="chat-input" placeholder="记下发生的事，或说说你的打算和想法——发送后会结合最近数据直接给你判断和注意点。">${esc(state.draftText)}</textarea>
               <div class="input-actions">
                 <div style="display:flex;gap:8px;align-items:center;">
                   <button class="btn-ghost" id="voiceBtn">语音</button>
-                  <span class="status-hint">${state.sendingChat ? "搭档正在结合数据思考..." : `归属 ${noteDate}`}</span>
+                  <span class="status-hint">${state.sendingChat ? "正在结合数据思考..." : `归属 ${noteDate}`}</span>
                 </div>
-                <button class="btn-primary" id="sendChatBtn" ${state.sendingChat ? "disabled" : ""}>${state.sendingChat ? "思考中..." : "发给搭档"}</button>
+                <button class="btn-primary" id="sendChatBtn" ${state.sendingChat ? "disabled" : ""}>${state.sendingChat ? "发送中..." : "发送"}</button>
               </div>
               ${state.chatError ? `<div class="status-err">${esc(state.chatError)}</div>` : ""}
 
@@ -1429,16 +1447,13 @@
                 <div class="chat-list">
                   ${chatEntries.slice(-8).map((m) => `
                     <div class="chat-msg ${m.role === "user" ? "user" : "assistant"}">
-                      <div class="chat-meta">
-                        <span>${m.role === "user" ? "你说" : "搭档回复"}</span>
-                        <span>${esc(m.ts || "")}</span>
-                      </div>
                       <div>${esc(m.text)}</div>
                       ${Array.isArray(m.watch_out) && m.watch_out.length ? `
                         <ul class="watch-list">
                           ${m.watch_out.map((w) => `<li>${esc(w)}</li>`).join("")}
                         </ul>
                       ` : ""}
+                      <div class="chat-ts">${esc(m.ts || "")}</div>
                     </div>
                   `).join("")}
                 </div>
@@ -1465,18 +1480,18 @@
             <div class="c3-block">
               <div class="regen-bar">
                 <div>
-                  <div style="font-size:13.5px;font-weight:600;">把最新讨论同步进上方主报告</div>
-                  <div class="status-hint">全数据重算，不触发 Garmin 登录</div>
+                  <div style="font-size:13.5px;font-weight:600;">按最新记录更新上方报告</div>
+                  <div class="status-hint">不触发 Garmin 登录</div>
                 </div>
                 <button class="btn-primary" id="regenBtn" ${state.regenerating ? "disabled" : ""}>
-                  ${state.regenerating ? "重算中..." : "按最新讨论更新报告"}
+                  ${state.regenerating ? "更新中..." : "更新报告"}
                 </button>
               </div>
               ${state.regenError ? `<div class="status-err">${esc(state.regenError)}</div>` : ""}
             </div>
           </div>
 
-          <!-- 卡片四：档案与记忆（支持一键收起） -->
+          <!-- 卡片四 -->
           <div class="card">
             <div class="card-head" style="margin-bottom:${state.archiveCollapsed ? "0" : "12px"};">
               <div class="card-title">档案与记忆</div>
@@ -1502,8 +1517,8 @@
                   const sliceParts = [];
                   if (v?.sleep_score != null) sliceParts.push(`睡眠 ${v.sleep_score}`);
                   if (sm != null) sliceParts.push(fmtDuration(sm));
+                  if (ex.sleep_start && ex.sleep_end) sliceParts.push(`${ex.sleep_start}–${ex.sleep_end}`);
                   if (v?.resting_hr != null) sliceParts.push(`心率 ${v.resting_hr}`);
-                  if (ex.max_hr != null) sliceParts.push(`最高 ${ex.max_hr}`);
 
                   const aiText = rjson.archive_insight || (rjson.headline ? `${rjson.headline}。${rjson.coach_take || ""}` : "");
 
@@ -1545,14 +1560,13 @@
             ` : ""}
           </div>
         ` : `
-          <!-- 历史回溯视图底部轻补记 -->
           <details class="hist-note">
             <summary>补记 ${selDate} 这天的现实情况</summary>
             <div style="margin-top:10px;">
               <textarea id="histNoteInput" class="chat-input" placeholder="补充这天发生的运动、聚会或体感..."></textarea>
               <div class="input-actions">
                 <span class="status-hint">将归档至 ${selDate}</span>
-                <button class="btn-primary" id="histSendBtn">保存并让搭档记下</button>
+                <button class="btn-primary" id="histSendBtn">保存</button>
               </div>
             </div>
           </details>
@@ -1600,7 +1614,31 @@
       document.getElementById("unwornBtn")?.addEventListener("click", toggleUnworn);
 
       document.querySelectorAll("[data-qid]").forEach((btn) => {
-        btn.addEventListener("click", () => answerPrompt(btn.dataset.qid, btn.dataset.ans));
+        btn.addEventListener("click", () => answerPrompt(btn.dataset.qid, btn.dataset.ans, false));
+      });
+
+      document.querySelectorAll("[data-skip-qid]").forEach((btn) => {
+        btn.addEventListener("click", () => answerPrompt(btn.dataset.skipQid, "", true));
+      });
+
+      document.querySelectorAll("[data-custom-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qid = btn.dataset.customOpen;
+          state.customPromptOpenId = state.customPromptOpenId === qid ? null : qid;
+          render();
+          if (state.customPromptOpenId) {
+            document.getElementById(`customAnsInput_${qid}`)?.focus();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-custom-save]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qid = btn.dataset.customSave;
+          const inp = document.getElementById(`customAnsInput_${qid}`);
+          const val = (inp ? inp.value : "").trim();
+          if (val) answerPrompt(qid, val, false);
+        });
       });
 
       document.querySelectorAll("[data-feel]").forEach((btn) => {
@@ -1618,8 +1656,8 @@
         state.draftText = e.target.value;
       });
       document.getElementById("voiceBtn")?.addEventListener("click", startVoice);
-      document.getElementById("sendChatBtn")?.addEventListener("click", () => sendPartnerChat());
-      document.getElementById("histSendBtn")?.addEventListener("click", () => sendPartnerChat(selDate));
+      document.getElementById("sendChatBtn")?.addEventListener("click", () => sendChatMessage());
+      document.getElementById("histSendBtn")?.addEventListener("click", () => sendChatMessage(selDate));
       document.getElementById("regenBtn")?.addEventListener("click", triggerRegenerate);
 
       document.querySelectorAll("[data-edit-id]").forEach((btn) => {
