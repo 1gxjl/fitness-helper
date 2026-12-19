@@ -98,7 +98,14 @@
     button.mini { padding: 4px 8px; font-size: 11.5px; border-radius: 8px; }
     button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 
-    /* 卡片一：主视觉判断卡 + 事件锚点 + 7/14天趋势 */
+    /* 历史回溯提示条 */
+    .history-banner {
+      display: none; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      border-radius: 14px; padding: 10px 14px; font-size: 13px; color: var(--text);
+    }
+
+    /* 卡片一：主视觉判断卡 + 事件锚点 + 展开式真实趋势图 */
     .hero {
       background: var(--hero-bg); color: var(--hero-text);
       border: 1px solid var(--hero-border); border-radius: 22px; padding: 20px;
@@ -141,20 +148,29 @@
     .fixed-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .metric-box {
       background: var(--hero-box); border: 1px solid var(--hero-border);
-      border-radius: 13px; padding: 10px 11px; cursor: pointer; text-align: left;
-      transition: border-color 0.15s ease;
+      border-radius: 13px; padding: 11px 12px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s ease, transform 0.12s ease;
     }
     .metric-box:hover, .metric-box.selected { border-color: #38bdf8; }
     .metric-box .k { font-size: 11px; color: var(--hero-muted); }
-    .metric-box .v { font-size: 16.5px; font-weight: 700; margin-top: 2px; color: var(--hero-text); }
-    .metric-box .sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
-    .metric-box .delta { font-size: 10.5px; color: #7dd3fc; margin-top: 3px; min-height: 14px; }
-    .spark { width: 100%; height: 22px; margin-top: 4px; display: block; }
+    .metric-box .v { font-size: 16.5px; font-weight: 700; margin-top: 3px; color: var(--hero-text); }
+    .metric-box .sub { font-size: 11.5px; color: #cbd5e1; margin-top: 3px; }
+    .metric-box .delta { font-size: 11px; color: #7dd3fc; margin-top: 4px; min-height: 15px; }
+
+    /* 展开式真实趋势图容器 */
     .metric-detail {
-      margin-top: 10px; background: rgba(8, 13, 22, 0.55); border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6;
+      margin-top: 10px; background: rgba(8, 13, 22, 0.6); border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.6;
       color: #e2e8f0; display: none;
     }
+    .detail-summary { margin-bottom: 10px; }
+    .detail-summary strong { color: #f8fafc; }
+    .chart-wrap {
+      width: 100%; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px; padding: 8px 6px 4px;
+    }
+    .chart-svg { width: 100%; height: 128px; display: block; }
+    .chart-empty { text-align: center; font-size: 12px; color: #94a3b8; padding: 16px 0; }
 
     /* 通用卡片 */
     .card {
@@ -216,7 +232,7 @@
       background: var(--warn-bg); padding: 7px 10px; border-radius: 9px;
     }
 
-    /* 卡片三：三区解耦 */
+    /* 卡片三：保持原样 */
     .composer {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
@@ -276,25 +292,41 @@
     .note-meta { font-size: 11px; color: var(--muted); }
     .note-actions { display: flex; gap: 5px; }
 
-    /* 卡片四：事件时间线 + 长期记忆双标签 */
+    /* 历史补记折叠条（仅回看历史日期时出现） */
+    .hist-edit-details {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .hist-edit-details summary {
+      cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--text); list-style: none;
+    }
+    .hist-edit-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* 卡片四：档案与记忆（去重复摘要，改展示当日理解与建议） */
     .mem-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 18px; padding: 16px; box-shadow: var(--shadow);
     }
     .mem-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .mem-list { display: flex; flex-direction: column; gap: 9px; }
+    .mem-list { display: flex; flex-direction: column; gap: 10px; }
     .timeline-item {
       background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+      border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px;
     }
     .tl-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 12px; font-weight: 650; color: var(--text);
+      font-size: 12.5px; font-weight: 700; color: var(--text);
     }
     .tl-rel { font-size: 11px; color: var(--muted); font-weight: 400; }
-    .tl-line { font-size: 13px; line-height: 1.55; color: var(--text-soft); }
+    .tl-line { font-size: 13px; line-height: 1.58; color: var(--text-soft); }
     .tl-line strong { color: var(--text); font-weight: 600; }
-    .tl-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
+    .tl-ai-box {
+      margin-top: 4px; background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 9px; padding: 9px 11px;
+      font-size: 12.5px; line-height: 1.6; color: var(--text-soft);
+    }
+    .tl-ai-title { font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .tl-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
     .src-tag {
       font-size: 10.5px; color: var(--muted); background: var(--surface);
       border: 1px solid var(--border); border-radius: 999px; padding: 2px 7px;
@@ -320,7 +352,13 @@
       </div>
     </div>
 
-    <!-- 卡片一：核心判断 + 事件锚点 + 7/14天对比与走势 -->
+    <!-- 历史回溯提示条 -->
+    <div class="history-banner" id="historyBanner">
+      <span id="historyBannerText">正在回看历史档案</span>
+      <button type="button" class="mini primary" onclick="jumpToLatest()">回到最新</button>
+    </div>
+
+    <!-- 卡片一：核心判断 + 事件锚点 + 展开式真实趋势图 -->
     <section class="hero">
       <div class="hero-top">
         <span id="heroLabel">昨日复盘</span>
@@ -330,7 +368,7 @@
       <div class="anchor-strip" id="anchorStrip" style="display:none;"></div>
 
       <div class="range-row">
-        <span id="rangeHint">点击指标可查看细项切片</span>
+        <span>点击指标展开明细与趋势图</span>
         <div class="range-tabs">
           <button type="button" class="range-btn active" data-range="1" onclick="setCompareRange(1)">较前日</button>
           <button type="button" class="range-btn" data-range="7" onclick="setCompareRange(7)">近7天</button>
@@ -344,21 +382,18 @@
           <div class="v" id="mSleepState">--</div>
           <div class="sub" id="mSleepSub">睡眠分数 --</div>
           <div class="delta" id="mSleepDelta"></div>
-          <svg class="spark" id="sparkSleep" viewBox="0 0 100 24"></svg>
         </button>
         <button type="button" class="metric-box" id="boxRhr" onclick="toggleMetricDetail('rhr')">
           <div class="k">夜间底盘</div>
           <div class="v" id="mRhrState">--</div>
           <div class="sub" id="mRhrSub">心率 --</div>
           <div class="delta" id="mRhrDelta"></div>
-          <svg class="spark" id="sparkRhr" viewBox="0 0 100 24"></svg>
         </button>
         <button type="button" class="metric-box" id="boxHrv" onclick="toggleMetricDetail('hrv')">
           <div class="k">恢复弹性</div>
           <div class="v" id="mHrvState">--</div>
           <div class="sub" id="mHrvSub">HRV --</div>
           <div class="delta" id="mHrvDelta"></div>
-          <svg class="spark" id="sparkHrv" viewBox="0 0 100 24"></svg>
         </button>
       </div>
       <div class="metric-detail" id="metricDetail"></div>
@@ -383,21 +418,35 @@
       </div>
     </section>
 
-    <!-- 卡片三：三区解耦（AI追问选项 / 体感点即存 / 随手记+实时回执+手动更新报告） -->
-    <section class="composer">
+    <!-- 历史日期专属：轻量补记/修正入口（仅回看旧日期时显示） -->
+    <details class="hist-edit-details" id="histEditDetails">
+      <summary id="histEditSummary">补记或修正当天的记录</summary>
+      <div class="hist-edit-body">
+        <textarea id="histNoteInput" placeholder="补一句那天发生的事或修正细节…"></textarea>
+        <div class="composer-foot">
+          <span class="status-msg" id="histStatusMsg"></span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="mini" onclick="saveHistNote()">补记这一天</button>
+            <button type="button" class="primary mini" id="histRegenBtn" onclick="regenerateReport()">重算这一天报告</button>
+          </div>
+        </div>
+        <div class="note-list" id="histNoteList"></div>
+      </div>
+    </details>
+
+    <!-- 卡片三：今天交互区（仅最新复盘视图显示） -->
+    <section class="composer" id="todaySection">
       <div class="composer-head">
         <span id="todayCardTitle">今天</span>
         <button type="button" class="mini" id="unwornToggleBtn" onclick="toggleUnwornMode()">摘表休息：关</button>
       </div>
 
-      <!-- 区 1：AI 追问区（点选项立刻保存并折叠） -->
       <div class="ask-zone" id="askZone">
         <div class="ask-text" id="askText"></div>
         <div class="ask-options" id="askOptions"></div>
       </div>
       <div class="ask-done" id="askDone"></div>
 
-      <!-- 区 2：今日体感（独立点即存） -->
       <div class="sub-zone">
         <div class="zone-title">
           <span>今日体感（点一下立刻记）</span>
@@ -410,7 +459,6 @@
         </div>
       </div>
 
-      <!-- 区 3：随手记输入 + 实时AI回执 + 手动更新报告按钮 -->
       <div class="sub-zone">
         <div class="zone-title">
           <span>补充现实事件</span>
@@ -430,7 +478,6 @@
         </div>
       </div>
 
-      <!-- 实时回执区（手动决定何时重算报告） -->
       <div class="receipt-box" id="receiptBox">
         <div class="receipt-text" id="receiptText"></div>
         <div class="receipt-meta" id="receiptMeta"></div>
@@ -443,8 +490,8 @@
       <div class="note-list" id="todayNoteList"></div>
     </section>
 
-    <!-- 卡片四：事件时间线 + 长期了解的你 -->
-    <section class="mem-card">
+    <!-- 卡片四：档案与记忆（仅最新复盘视图显示） -->
+    <section class="mem-card" id="archiveSection">
       <div class="card-head" style="margin-bottom:8px;">
         <span>档案与记忆</span>
       </div>
@@ -483,15 +530,10 @@
     if (darkMQ.addEventListener) darkMQ.addEventListener("change", () => { if ((localStorage.getItem("fh_theme_mode") || "auto") === "auto") applyTheme(); });
     applyTheme();
 
-    /* ===== 日期与星期工具 ===== */
+    /* ===== 日期与单位格式化 ===== */
     function bkkNow() { return new Date(Date.now() + BKK_OFFSET_MS); }
     function physioDateStr(offsetDays = 0) {
       return new Date(Date.now() + BKK_OFFSET_MS - PHYSIO_CUTOFF_HOURS * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
-    }
-    function shiftDateStr(dateStr, offsetDays) {
-      const d = new Date(`${dateStr}T12:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
     }
     function weekdayZh(dateStr) {
       const days = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -504,6 +546,24 @@
       if (diff === 2) return "前天";
       if (diff > 2) return `${diff}天前`;
       return "";
+    }
+    function fmtDuration(min) {
+      if (min == null || isNaN(min)) return "--";
+      const m = Math.round(min);
+      if (m < 60) return `${m}分钟`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem === 0 ? `${h}小时` : `${h}小时${rem}分`;
+    }
+    function fmtBatteryChange(pre, wake) {
+      if (pre == null && wake == null) return "睡醒电量 --";
+      if (pre != null && wake != null) {
+        const diff = wake - pre;
+        const sign = diff > 0 ? `+${diff}` : `${diff}`;
+        return `睡前电量 <strong>${pre}</strong> → 睡醒电量 <strong>${wake}</strong>（一夜回充 <strong>${sign}</strong>）`;
+      }
+      if (wake != null) return `睡醒电量 <strong>${wake}</strong>`;
+      return `睡前电量 <strong>${pre}</strong>`;
     }
     function timeTagNow() { return bkkNow().toISOString().slice(11, 16); }
     function esc(s) {
@@ -548,7 +608,7 @@
     }
 
     function mdToHtml(md) {
-      if (!md) return '<p class="muted">当前还没有生成报告。你可以先在下面记下状态。</p>';
+      if (!md) return '<p class="muted">当前还没有生成报告。</p>';
       let h = esc(md).replace(/^### (.*)$/gm, "<h3>$1</h3>").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
       const lines = h.split("\n");
       let out = [], inUl = false;
@@ -600,37 +660,24 @@
       renderMemories();
     }
 
-    /* ===== 卡片一：指标、对比、迷你走势 ===== */
+    function jumpToLatest() {
+      const sel = document.getElementById("dateSelect");
+      if (sel.options.length) sel.selectedIndex = 0;
+      renderDateView();
+    }
+
+    /* ===== 卡片一：指标对比 + 展开式真实坐标趋势图 ===== */
     function setCompareRange(r) {
       compareRange = r;
       document.querySelectorAll(".range-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.range) === r));
       renderMetrics(document.getElementById("dateSelect").value);
     }
 
-    function hrvNum(v) {
-      return v?.extra_metrics?.hrv_last_night_avg ?? null;
-    }
-
+    function hrvNum(v) { return v?.extra_metrics?.hrv_last_night_avg ?? null; }
     function avgOf(arr) {
       const nums = arr.filter(x => typeof x === "number" && !isNaN(x));
-      if (!nums.length) return null;
-      return nums.reduce((a, b) => a + b, 0) / nums.length;
+      return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
     }
-
-    function renderSpark(svgId, values, color) {
-      const svg = document.getElementById(svgId);
-      const pts = values.filter(x => typeof x === "number");
-      if (pts.length < 2) {
-        svg.innerHTML = pts.length === 1 ? `<circle cx="50" cy="12" r="3" fill="${color}" />` : "";
-        return;
-      }
-      const min = Math.min(...pts), max = Math.max(...pts);
-      const span = max - min || 1;
-      const step = 92 / (pts.length - 1);
-      const coords = pts.map((val, i) => `${4 + i * step},${20 - ((val - min) / span) * 15}`).join(" ");
-      svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />`;
-    }
-
     function deltaText(cur, baseVal, label, unit = "") {
       if (cur == null || baseVal == null) return "";
       const diff = Math.round(cur - baseVal);
@@ -638,42 +685,71 @@
       return `${label} ${diff > 0 ? "↑" : "↓"}${Math.abs(diff)}${unit}`;
     }
 
+    function buildTrendChartSvg(points, color, unitLabel) {
+      const valid = points.filter(p => typeof p.val === "number");
+      if (!valid.length) return `<div class="chart-empty">暂无足够的${unitLabel}历史数据</div>`;
+
+      const W = 360, H = 128, padL = 30, padR = 24, padT = 24, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const vals = valid.map(p => p.val);
+      const rawMin = Math.min(...vals), rawMax = Math.max(...vals);
+      const span = rawMax - rawMin || Math.max(4, Math.round(rawMax * 0.1) || 4);
+      const minV = rawMin - span * 0.2, maxV = rawMax + span * 0.2;
+      const avg = avgOf(vals);
+
+      const xOf = (i) => valid.length === 1 ? padL + plotW / 2 : padL + (i / (valid.length - 1)) * plotW;
+      const yOf = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+
+      const avgY = yOf(avg);
+      const avgLine = valid.length >= 2
+        ? `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="rgba(148,163,184,0.45)" stroke-dasharray="4 3" stroke-width="1"/>
+           <text x="${W - padR}" y="${(avgY - 4).toFixed(1)}" fill="#94a3b8" font-size="9.5" text-anchor="end">均值 ${Math.round(avg)}</text>`
+        : "";
+
+      const polyline = valid.length >= 2
+        ? `<polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${valid.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.val).toFixed(1)}`).join(" ")}"/>`
+        : "";
+
+      const dotsAndLabels = valid.map((p, i) => {
+        const cx = xOf(i).toFixed(1), cy = yOf(p.val).toFixed(1);
+        const dateShort = p.date.slice(5);
+        return `
+          <circle cx="${cx}" cy="${cy}" r="4" fill="${color}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="${cx}" y="${(yOf(p.val) - 9).toFixed(1)}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${Math.round(p.val)}</text>
+          <text x="${cx}" y="${H - 8}" fill="#94a3b8" font-size="10" text-anchor="middle">${dateShort}</text>
+        `;
+      }).join("");
+
+      return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${avgLine}${polyline}${dotsAndLabels}</svg>`;
+    }
+
     function renderMetrics(date) {
       const v = vitalsByDate[date];
       const idx = vitalsList.findIndex(x => x.date === date);
       const prevV = idx > 0 ? vitalsList[idx - 1] : null;
-      const windowSlice = (days) => (idx >= 0 ? vitalsList.slice(Math.max(0, idx - days), idx) : []);
-      const baseSlice = compareRange === 1 ? [] : windowSlice(compareRange);
-      const sparkSlice = vitalsList.slice(Math.max(0, (idx >= 0 ? idx : vitalsList.length - 1) - Math.max(compareRange, 7) + 1), (idx >= 0 ? idx + 1 : vitalsList.length));
+      const baseSlice = compareRange === 1 || idx < 0 ? [] : vitalsList.slice(Math.max(0, idx - compareRange), idx);
 
       const sScore = v?.sleep_score;
-      const sState = sScore == null ? "待同步" : (sScore >= 85 ? "睡得挺实" : sScore >= 75 ? "够用略浅" : sScore >= 60 ? "没太解乏" : "明显亏欠");
-      document.getElementById("mSleepState").textContent = sState;
+      document.getElementById("mSleepState").textContent = sScore == null ? "待同步" : (sScore >= 85 ? "睡得挺实" : sScore >= 75 ? "够用略浅" : sScore >= 60 ? "没太解乏" : "明显亏欠");
       document.getElementById("mSleepSub").textContent = `睡眠分数 ${sScore ?? "--"}`;
       document.getElementById("mSleepDelta").textContent = compareRange === 1
         ? deltaText(sScore, prevV?.sleep_score, "较前日")
         : (baseSlice.length >= 2 ? deltaText(sScore, avgOf(baseSlice.map(x => x.sleep_score)), `较${baseSlice.length}日均`) : `积累中(${baseSlice.length}天)`);
-      renderSpark("sparkSleep", sparkSlice.map(x => x.sleep_score), "#38bdf8");
 
       const rhr = v?.resting_hr;
       const avg7 = v?.extra_metrics?.resting_hr_7d_avg;
-      const rState = rhr == null ? "待同步" : (avg7 != null ? (rhr - avg7 <= 1 ? "很稳" : rhr - avg7 <= 3 ? "略偏高" : "有承压") : (rhr < 55 ? "很稳" : rhr <= 68 ? "常规" : "偏高"));
-      document.getElementById("mRhrState").textContent = rState;
+      document.getElementById("mRhrState").textContent = rhr == null ? "待同步" : (avg7 != null ? (rhr - avg7 <= 1 ? "很稳" : rhr - avg7 <= 3 ? "略偏高" : "有承压") : (rhr < 55 ? "很稳" : rhr <= 68 ? "常规" : "偏高"));
       document.getElementById("mRhrSub").textContent = `心率 ${rhr ?? "--"}`;
       document.getElementById("mRhrDelta").textContent = compareRange === 1
         ? deltaText(rhr, prevV?.resting_hr, "较前日")
         : (baseSlice.length >= 2 ? deltaText(rhr, avgOf(baseSlice.map(x => x.resting_hr)), `较${baseSlice.length}日均`) : `积累中(${baseSlice.length}天)`);
-      renderSpark("sparkRhr", sparkSlice.map(x => x.resting_hr), "#34d399");
 
       const hrvS = String(v?.hrv_status || "").toUpperCase();
-      const hState = (!hrvS || hrvS === "UNKNOWN" || hrvS === "PENDING") ? "校准中" : (hrvS === "BALANCED" ? "在线" : hrvS === "UNBALANCED" ? "有波动" : "偏紧");
-      const hSub = (!hrvS || hrvS === "UNKNOWN" || hrvS === "PENDING") ? "HRV 积累中" : (hrvS === "BALANCED" ? "HRV 平衡" : hrvS === "UNBALANCED" ? "HRV 波动" : "HRV 偏低");
-      document.getElementById("mHrvState").textContent = hState;
-      document.getElementById("mHrvSub").textContent = hSub;
+      document.getElementById("mHrvState").textContent = (!hrvS || hrvS === "UNKNOWN" || hrvS === "PENDING") ? "校准中" : (hrvS === "BALANCED" ? "在线" : hrvS === "UNBALANCED" ? "有波动" : "偏紧");
+      document.getElementById("mHrvSub").textContent = (!hrvS || hrvS === "UNKNOWN" || hrvS === "PENDING") ? "HRV 积累中" : (hrvS === "BALANCED" ? "HRV 平衡" : hrvS === "UNBALANCED" ? "HRV 波动" : "HRV 偏低");
       document.getElementById("mHrvDelta").textContent = compareRange === 1
         ? deltaText(hrvNum(v), hrvNum(prevV), "较前日")
         : (baseSlice.length >= 2 ? deltaText(hrvNum(v), avgOf(baseSlice.map(hrvNum)), `较${baseSlice.length}日均`) : `积累中(${baseSlice.length}天)`);
-      renderSpark("sparkHrv", sparkSlice.map(hrvNum), "#a78bfa");
 
       if (selectedMetric) renderMetricDetail(date, selectedMetric);
     }
@@ -697,19 +773,44 @@
       const ex = v?.extra_metrics || {};
       const box = document.getElementById("metricDetail");
       if (!v) { box.style.display = "none"; return; }
+
+      const idx = vitalsList.findIndex(x => x.date === date);
+      const days = Math.max(compareRange, 7);
+      const slice = vitalsList.slice(Math.max(0, (idx >= 0 ? idx : vitalsList.length - 1) - days + 1), (idx >= 0 ? idx + 1 : vitalsList.length));
+
+      let summaryHtml = "", chartHtml = "";
       if (kind === "sleep") {
-        box.innerHTML = `深睡 <strong>${ex.sleep_deep_min ?? "--"}</strong> 分钟 · 快动眼 <strong>${ex.sleep_rem_min ?? "--"}</strong> 分钟 · 总睡眠 <strong>${ex.sleep_total_min ?? "--"}</strong> 分钟 · 睡前电量 <strong>${ex.body_battery_pre_bed ?? "--"}</strong> → 晨起充到 <strong>${ex.body_battery_morning_peak ?? v.body_battery ?? "--"}</strong>`;
+        const bbLine = fmtBatteryChange(ex.body_battery_pre_bed, ex.body_battery_morning_peak ?? v.body_battery);
+        summaryHtml = `总睡眠 <strong>${fmtDuration(ex.sleep_total_min)}</strong> · 深睡 <strong>${fmtDuration(ex.sleep_deep_min)}</strong> · 快动眼 <strong>${fmtDuration(ex.sleep_rem_min)}</strong><br/>${bbLine}`;
+        chartHtml = buildTrendChartSvg(slice.map(x => ({ date: x.date, val: x.sleep_score })), "#38bdf8", "睡眠分数");
       } else if (kind === "rhr") {
-        box.innerHTML = `静息心率 <strong>${v.resting_hr ?? "--"}</strong> bpm · 全天最高 <strong>${ex.hr_max ?? "--"}</strong> · 最低 <strong>${ex.hr_min ?? "--"}</strong> · 步数 <strong>${ex.steps ?? "--"}</strong> · 平均压力 <strong>${ex.stress_avg ?? "--"}</strong>`;
+        summaryHtml = `静息心率 <strong>${v.resting_hr ?? "--"}</strong> bpm · 全天最高 <strong>${ex.hr_max ?? "--"}</strong> · 最低 <strong>${ex.hr_min ?? "--"}</strong> · 步数 <strong>${ex.steps ?? "--"}</strong> · 平均压力 <strong>${ex.stress_avg ?? "--"}</strong>`;
+        chartHtml = buildTrendChartSvg(slice.map(x => ({ date: x.date, val: x.resting_hr })), "#34d399", "静息心率");
       } else {
-        box.innerHTML = `夜间平均 HRV <strong>${ex.hrv_last_night_avg ?? "--"}</strong> · 睡眠平均压力 <strong>${ex.sleep_avg_stress ?? "--"}</strong> · 呼吸 <strong>${ex.sleep_avg_respiration ?? "--"}</strong> 次/分 · 血氧 <strong>${ex.sleep_avg_spo2 ?? "--"}%</strong>`;
+        summaryHtml = `夜间平均 HRV <strong>${ex.hrv_last_night_avg ?? "--"}</strong> · 睡眠平均压力 <strong>${ex.sleep_avg_stress ?? "--"}</strong> · 呼吸 <strong>${ex.sleep_avg_respiration ?? "--"}</strong> 次/分 · 血氧 <strong>${ex.sleep_avg_spo2 ?? "--"}%</strong>`;
+        chartHtml = buildTrendChartSvg(slice.map(x => ({ date: x.date, val: hrvNum(x) })), "#a78bfa", "HRV");
       }
+
+      box.innerHTML = `<div class="detail-summary">${summaryHtml}</div><div class="chart-wrap">${chartHtml}</div>`;
       box.style.display = "block";
     }
 
-    /* ===== 卡片二：洞察、4维度与动态选项 ===== */
+    /* ===== 卡片二 + 历史回溯视图切换 ===== */
     function renderDateView() {
-      const date = document.getElementById("dateSelect").value;
+      const sel = document.getElementById("dateSelect");
+      const date = sel.value;
+      const latestDate = sel.options.length ? sel.options[0].value : physioDateStr(-1);
+      const isHistorical = date !== latestDate;
+
+      document.getElementById("historyBanner").style.display = isHistorical ? "flex" : "none";
+      if (isHistorical) {
+        document.getElementById("historyBannerText").textContent = `正在回看 ${date} ${weekdayZh(date)} 的历史档案`;
+      }
+      document.getElementById("todaySection").style.display = isHistorical ? "none" : "flex";
+      document.getElementById("archiveSection").style.display = isHistorical ? "none" : "block";
+      document.getElementById("histEditDetails").style.display = isHistorical ? "block" : "none";
+      if (isHistorical) renderHistoricalEditor(date);
+
       const rep = reports.find(r => r.date === date);
       const ctx = ctxByDate[date];
       renderMetrics(date);
@@ -727,7 +828,7 @@
       const entries = normalizeEntries(ctx);
       if (entries.length || ctx?.subjective_feel) {
         const feelTxt = ctx.subjective_feel ? `体感：${esc(ctx.subjective_feel)} · ` : "";
-        echo.innerHTML = `<strong>那天你说过：</strong>${feelTxt}${esc(entries.map(e => e.text).join("；"))}`;
+        echo.innerHTML = `<strong>${date.slice(5)}（${weekdayZh(date)}）你说过：</strong>${feelTxt}${esc(entries.map(e => e.text).join("；"))}`;
         echo.style.display = "block";
       } else {
         echo.style.display = "none";
@@ -798,25 +899,59 @@
         anchorStrip.style.display = "none";
         dimGrid.style.display = "none";
         choicesWrap.style.display = "none";
-        document.getElementById("headlineText").textContent = "等待新一轮深度研判。";
-        document.getElementById("reportBody").innerHTML = '<p class="muted">你可以在下面补充记录，或点「按最新补充更新报告」。</p>';
+        document.getElementById("headlineText").textContent = `${date} 尚未生成研判报告。`;
+        document.getElementById("reportBody").innerHTML = '<p class="muted">可以补记或点下方按钮重新生成这一天的报告。</p>';
       }
     }
 
-    /* ===== 卡片三：追问、体感、随手记、摘表开关 ===== */
+    function renderHistoricalEditor(date) {
+      document.getElementById("histEditSummary").textContent = `补记或修正 ${date} ${weekdayZh(date)} 的记录`;
+      const entries = normalizeEntries(ctxByDate[date]);
+      document.getElementById("histNoteList").innerHTML = entries.map((e, idx) => `
+        <div class="note-item">
+          <div class="note-text">${esc(e.text)}</div>
+          <div class="note-foot">
+            <span class="note-meta">${date} ${e.ts ? `· ${esc(e.ts)}` : ""}</span>
+            <div class="note-actions">
+              <button type="button" class="mini" onclick="editEntry('${date}', ${idx})">编辑</button>
+              <button type="button" class="mini danger" onclick="deleteEntry('${date}', ${idx})">删除</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function saveHistNote() {
+      const date = document.getElementById("dateSelect").value;
+      const inp = document.getElementById("histNoteInput");
+      const msg = document.getElementById("histStatusMsg");
+      const text = inp.value.trim();
+      if (!text) { msg.textContent = "先写一句再补记。"; return; }
+      const entries = normalizeEntries(ctxByDate[date]);
+      entries.push({ id: `n_${Date.now()}`, text, ts: timeTagNow() });
+      await upsertContext(date, {
+        note_entries: entries,
+        user_reply: entries.map(e => e.text).join("\n"),
+        fact_source: "user_confirmed",
+        clarification_state: "confirmed"
+      });
+      inp.value = "";
+      msg.textContent = "已补记到这一天。";
+      await refreshAll();
+    }
+
+    /* ===== 卡片三 ===== */
     function renderTodayArea() {
       const today = physioDateStr(0);
       const tCtx = ctxByDate[today];
       const targetNoteDate = physioDateStr(noteOffsetDays);
       const noteCtx = ctxByDate[targetNoteDate];
 
-      // 摘表开关
       const unwornBtn = document.getElementById("unwornToggleBtn");
       const isUnworn = !!tCtx?.unworn_mode;
       unwornBtn.textContent = isUnworn ? "摘表休息：开" : "摘表休息：关";
       unwornBtn.classList.toggle("active-ok", isUnworn);
 
-      // 区 1：AI 追问 + 快捷选项
       const askZone = document.getElementById("askZone");
       const askDone = document.getElementById("askDone");
       const q = tCtx?.prompt_question;
@@ -840,28 +975,24 @@
         askDone.style.display = "none";
       }
 
-      // 区 2：体感高亮
       const curFeel = tCtx?.subjective_feel || "";
       document.querySelectorAll(".feel-btn").forEach(b => b.classList.toggle("active-pill", b.dataset.feel === curFeel));
 
-      // 回执区
       const rBox = document.getElementById("receiptBox");
       if (tCtx?.ai_receipt?.summary) {
         document.getElementById("receiptText").textContent = `AI 听懂了：${tCtx.ai_receipt.summary}`;
         document.getElementById("receiptMeta").textContent = `${tCtx.ai_receipt.ts || ""} · 归入 ${tCtx.ai_receipt.resolved_date || today}`;
         rBox.style.display = "flex";
       } else if (normalizeEntries(ctxByDate[physioDateStr(-1)]).length || normalizeEntries(tCtx).length) {
-        document.getElementById("receiptText").textContent = "你已补充过现实事件，随时可以手动让大脑结合最新记录重算一份报告。";
+        document.getElementById("receiptText").textContent = "已记录现实事件，可随时点下面按钮结合最新记录重算一份报告。";
         document.getElementById("receiptMeta").textContent = "不会触发 Garmin 登录";
         rBox.style.display = "flex";
       } else {
         rBox.style.display = "none";
       }
 
-      // 当前所选日期下的随手记列表
       const entries = normalizeEntries(noteCtx);
-      const list = document.getElementById("todayNoteList");
-      list.innerHTML = entries.map((e, idx) => `
+      document.getElementById("todayNoteList").innerHTML = entries.map((e, idx) => `
         <div class="note-item">
           <div class="note-text">${esc(e.text)}</div>
           <div class="note-foot">
@@ -891,8 +1022,7 @@
 
     async function toggleUnwornMode() {
       const today = physioDateStr(0);
-      const next = !ctxByDate[today]?.unworn_mode;
-      await upsertContext(today, { unworn_mode: next });
+      await upsertContext(today, { unworn_mode: !ctxByDate[today]?.unworn_mode });
       await refreshAll();
     }
 
@@ -945,9 +1075,7 @@
         inp.value = "";
         try {
           const res = await callBrainApi({ action: "understand", note_date: targetDate, note_text: text });
-          if (res.receipt) {
-            await upsertContext(physioDateStr(0), { ai_receipt: res.receipt });
-          }
+          if (res.receipt) await upsertContext(physioDateStr(0), { ai_receipt: res.receipt });
           msg.textContent = "已记下，请看下方回执。";
         } catch {
           msg.textContent = "已记下（回执暂未返回）。";
@@ -962,18 +1090,26 @@
 
     async function regenerateReport() {
       const btn = document.getElementById("regenBtn");
+      const hBtn = document.getElementById("histRegenBtn");
       const msg = document.getElementById("regenMsg");
+      const hMsg = document.getElementById("histStatusMsg");
       const targetDate = document.getElementById("dateSelect").value || physioDateStr(-1);
-      btn.disabled = true;
-      msg.textContent = "正在结合最新补充重算（约 15–40 秒）…";
+      if (btn) btn.disabled = true;
+      if (hBtn) hBtn.disabled = true;
+      if (msg) msg.textContent = "正在重算（约 10–35 秒）…";
+      if (hMsg) hMsg.textContent = "正在重算…";
       try {
         await callBrainApi({ action: "regenerate", target_date: targetDate });
-        msg.textContent = "已更新报告！";
+        if (msg) msg.textContent = "已更新报告！";
+        if (hMsg) hMsg.textContent = "已更新这一天的报告！";
         await refreshAll();
       } catch (e) {
-        msg.textContent = `更新失败：${e.message || e}`;
+        const err = `更新失败：${e.message || e}`;
+        if (msg) msg.textContent = err;
+        if (hMsg) hMsg.textContent = err;
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
+        if (hBtn) hBtn.disabled = false;
       }
     }
 
@@ -1012,7 +1148,7 @@
       recognition.start();
     }
 
-    /* ===== 卡片四：绝对日期时间线 + 长期了解的你 ===== */
+    /* ===== 卡片四：去掉重复摘要，改展示当日 AI 理解与建议 ===== */
     function switchMemTab(tab) {
       activeMemTab = tab;
       document.getElementById("tabTimeline").classList.toggle("active-pill", tab === "timeline");
@@ -1043,10 +1179,9 @@
         return;
       }
 
-      // 事件时间线：合并 daily_context 原话 + 临时事件记忆，按绝对日期倒序
       const allDates = Array.from(new Set([
         ...Object.keys(ctxByDate).filter(d => normalizeEntries(ctxByDate[d]).length || ctxByDate[d]?.prompt_answer),
-        ...memories.filter(m => m.memory_type === "exception" && m.date).map(m => m.date)
+        ...Object.keys(vitalsByDate)
       ])).sort().reverse().slice(0, 14);
 
       if (!allDates.length) { box.innerHTML = '<div class="muted">暂无事件时间线。</div>'; return; }
@@ -1054,8 +1189,27 @@
       box.innerHTML = allDates.map(d => {
         const c = ctxByDate[d];
         const entries = normalizeEntries(c);
-        const dayMems = memories.filter(m => m.memory_type === "exception" && m.date === d);
         const v = vitalsByDate[d];
+        const ex = v?.extra_metrics || {};
+        const rep = reports.find(r => r.date === d);
+        const rj = rep?.report_json;
+        const sleepTxt = ex.sleep_total_min != null ? ` · ${fmtDuration(ex.sleep_total_min)}` : "";
+
+        let aiBoxHtml = "";
+        if (rj?.headline) {
+          const advicePreview = rj.dimensions?.training || rj.dynamic_choices?.[0]?.action || "";
+          aiBoxHtml = `
+            <div class="tl-ai-box">
+              <div class="tl-ai-title">AI 理解：${esc(rj.headline)}</div>
+              <div>${esc(rj.causal_insight || "")}</div>
+              ${advicePreview ? `<div style="margin-top:4px;"><strong>当时建议：</strong>${esc(advicePreview)}</div>` : ""}
+            </div>
+          `;
+        } else if (rep?.report_text) {
+          const shortTxt = rep.report_text.replace(/[#*]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+          aiBoxHtml = `<div class="tl-ai-box"><div class="tl-ai-title">AI 当日记录</div><div>${esc(shortTxt)}${rep.report_text.length > 120 ? "…" : ""}</div></div>`;
+        }
+
         return `
           <div class="timeline-item">
             <div class="tl-head">
@@ -1064,16 +1218,8 @@
             </div>
             ${entries.map(e => `<div class="tl-line"><strong>你说：</strong>${esc(e.text)} ${e.ts ? `<span class="tl-rel">(${esc(e.ts)})</span>` : ""}</div>`).join("")}
             ${c?.prompt_question && c?.prompt_answer ? `<div class="tl-line"><strong>问答：</strong>${esc(c.prompt_question)} → ${esc(c.prompt_answer)}</div>` : ""}
-            ${v && v.sleep_score != null ? `<div class="tl-line"><strong>手表切片：</strong>睡眠 ${v.sleep_score} · 静息心率 ${v.resting_hr ?? "--"} · 最高 ${v.extra_metrics?.hr_max ?? "--"}</div>` : ""}
-            ${dayMems.map(m => `
-              <div class="tl-foot">
-                <span class="tl-line"><strong>摘要：</strong>${esc(m.description)}</span>
-                <div style="display:flex;gap:5px;align-items:center;">
-                  <span class="src-tag">${sourceLabelZh(m.source_type)}</span>
-                  <button type="button" class="mini danger" onclick="deactivateMem(${m.id})">删除</button>
-                </div>
-              </div>
-            `).join("")}
+            ${v ? `<div class="tl-line"><strong>手表切片：</strong>睡眠 ${v.sleep_score ?? "--"}${sleepTxt} · 心率 ${v.resting_hr ?? "--"} · 最高 ${ex.hr_max ?? "--"}</div>` : ""}
+            ${aiBoxHtml}
           </div>
         `;
       }).join("");
