@@ -1,1698 +1,1420 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-status="yellow">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>健身小助手</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="健身助手" />
+  <meta name="theme-color" id="themeColorMeta" content="#050507" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23050507'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%2310b981' stroke-width='36' stroke-dasharray='720 220' stroke-linecap='round' transform='rotate(-90 256 256)'/%3E%3Cpath d='M168 266h46l24-58 36 108 26-50h44' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>健身小助手 7.0</title>
   <style>
     :root {
-      --bg: #f4f5f7;
-      --card: #ffffff;
-      --surface: #f7f8fa;
-      --surface-2: #eff1f5;
-      --border: #e5e7eb;
-      --border-strong: #d1d5db;
-      --text: #111827;
-      --text-2: #4b5563;
-      --text-3: #6b7280;
-      --accent: #2563eb;
-      --accent-soft: rgba(37, 99, 235, 0.09);
-      --accent-border: rgba(37, 99, 235, 0.25);
-      --ok: #059669;
-      --ok-soft: rgba(5, 150, 105, 0.1);
-      --warn: #d97706;
-      --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.08);
-      --shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 14px rgba(17, 24, 39, 0.03);
-      --radius: 16px;
-      --radius-sm: 10px;
+      --bg: #050507;
+      --surface: rgba(20, 22, 29, 0.78);
+      --surface-solid: #14161d;
+      --surface-2: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f5f7fa;
+      --text-soft: #c5ccd8;
+      --muted: #848d9e;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-glow: rgba(245, 158, 11, 0.22);
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #f43f5e;
+      --radius: 22px;
+      --tab-h: 64px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    html[data-theme="dark"] {
-      --bg: #0f1115;
-      --card: #171a21;
-      --surface: #1e222b;
-      --surface-2: #262b36;
-      --border: #2a303c;
-      --border-strong: #394150;
-      --text: #f3f4f6;
-      --text-2: #cbd5e1;
-      --text-3: #94a3b8;
-      --accent: #60a5fa;
-      --accent-soft: rgba(96, 165, 250, 0.14);
-      --accent-border: rgba(96, 165, 250, 0.32);
-      --ok: #34d399;
-      --ok-soft: rgba(52, 211, 153, 0.14);
-      --warn: #fbbf24;
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.14);
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+    html[data-status="green"] {
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --accent-glow: rgba(16, 185, 129, 0.24);
+    }
+    html[data-status="yellow"] {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-glow: rgba(245, 158, 11, 0.22);
+    }
+    html[data-status="red"] {
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.15);
+      --accent-glow: rgba(244, 63, 94, 0.24);
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
+    html[data-theme="light"] {
+      --bg: #f2f4f8;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-solid: #ffffff;
+      --surface-2: rgba(15, 23, 42, 0.045);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-      font-size: 15px;
-      line-height: 1.6;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 14px 14px 56px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    /* 顶部动态氛围光晕 */
+    .ambient-glow {
+      position: fixed; top: -120px; left: 50%; transform: translateX(-50%);
+      width: 120vw; max-width: 900px; height: 320px;
+      background: radial-gradient(ellipse at center, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none; z-index: 0; transition: background 0.4s ease;
     }
 
+    .shell {
+      position: relative; z-index: 1;
+      max-width: 1040px; margin: 0 auto;
+      padding: calc(12px + var(--safe-top)) 14px calc(var(--tab-h) + 26px + var(--safe-bottom));
+    }
+
+    /* 顶部导航条 */
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 2px 2px 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px; padding: 2px 2px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .app-title { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .demo-pill {
+      font-size: 11px; color: var(--yellow); background: rgba(245,158,11,0.14);
+      border: 1px solid rgba(245,158,11,0.3); border-radius: 999px; padding: 2px 8px;
+      display: none;
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .engine-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .engine-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-    .top-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    select.ctrl, button.ctrl {
-      appearance: none;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    button.ctrl:active { opacity: 0.75; }
+    .topbar-right { display: flex; align-items: center; gap: 7px; }
 
-    .history-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      font-size: 13px;
-      color: var(--text-2);
+    select, button, input, textarea { font-family: inherit; color: var(--text); }
+    .pill-select, .icon-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 999px; padding: 6px 11px; font-size: 12.5px; cursor: pointer;
     }
-    .history-bar strong { color: var(--text); }
+    .icon-btn:active, .btn:active { transform: scale(0.97); }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2);
+      border-radius: 12px; padding: 8px 13px; font-size: 13px; font-weight: 550;
+      cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-accent {
+      background: var(--accent); color: #050507; border: none; font-weight: 650;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+    .btn-mini { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
+    .btn-danger { color: var(--red); border-color: rgba(244, 63, 94, 0.35); }
 
-    .card {
-      background: var(--card);
+    /* 页面切换 */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Bento Grid (iPhone 2列 / iPad 4列) */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+    @media (min-width: 768px) {
+      .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .span-full { grid-column: span 4 !important; }
+      .span-half { grid-column: span 2 !important; }
+    }
+    .span-full { grid-column: span 2; }
+    .span-half { grid-column: span 2; }
+    .span-1 { grid-column: span 1; }
+
+    .glass {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: var(--shadow);
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .meta-pill {
-      font-size: 11px;
-      color: var(--text-3);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 500;
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      position: relative;
+      overflow: hidden;
     }
 
-    .headline {
-      font-size: 19px;
-      font-weight: 700;
-      line-height: 1.38;
-      margin: 0 0 8px;
-      letter-spacing: -0.01em;
+    /* 1. Hero 决策卡 */
+    .hero-card {
+      background: linear-gradient(155deg, var(--accent-soft) 0%, var(--surface) 62%);
+      border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+      padding: 18px;
     }
-    .coach-take {
-      margin: 0 0 12px;
-      color: var(--text-2);
-      font-size: 14.5px;
-      line-height: 1.65;
+    .hero-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
     }
-    .anchors {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
+    .hero-main { flex: 1; min-width: 0; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 650; color: var(--accent);
+      background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+      border-radius: 999px; padding: 3px 10px; margin-bottom: 10px;
     }
-    .anchor-tag {
-      font-size: 12px;
-      color: var(--text-2);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-
-    .compare-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      gap: 8px;
-    }
-    .compare-label { font-size: 12px; color: var(--text-3); }
-    .seg {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .seg button {
-      border: none;
-      background: transparent;
-      color: var(--text-3);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 4px 9px;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-    .seg button.active {
-      background: var(--card);
-      color: var(--text);
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-    .metric-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 10px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      text-align: left;
-    }
-    .metric-box.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .metric-name { font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
-    .metric-val { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.25; }
-    .metric-sub { font-size: 12px; color: var(--text-2); margin-top: 3px; }
-    .metric-delta { font-size: 11px; margin-top: 4px; color: var(--text-3); }
-    .delta-up { color: var(--ok); }
-    .delta-down { color: var(--warn); }
-
-    .trend-panel {
-      margin-top: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .trend-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-      color: var(--text-2);
-      margin-bottom: 8px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .trend-svg { width: 100%; height: 138px; display: block; }
-    .detail-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .detail-chip {
-      font-size: 12px;
-      color: var(--text-2);
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 3px 9px;
-      border-radius: 8px;
-    }
-
-    .diff-box {
-      background: var(--surface);
-      border-left: 3px solid var(--accent);
-      border-radius: 0 8px 8px 0;
-      padding: 9px 12px;
-      font-size: 13px;
-      color: var(--text-2);
-      margin-bottom: 12px;
-    }
-    .quote-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
-      color: var(--text-2);
-      margin-bottom: 12px;
-    }
-    .quote-box strong { color: var(--text); }
-    .causal-text {
-      font-size: 14.5px;
-      color: var(--text);
-      line-height: 1.72;
-      margin: 0 0 14px;
-      white-space: pre-line;
-    }
-
-    .dims-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 560px) {
-      .dims-grid { grid-template-columns: 1fr; }
-    }
-    .dim-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 12px;
-    }
-    .dim-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 4px;
-    }
-    .dim-body { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
-
-    .sub-heading {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-2);
-      margin: 0 0 8px;
-    }
-    .choices-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-    .choice-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .choice-title { font-size: 14px; font-weight: 700; color: var(--text); }
-    .choice-action { font-size: 13px; color: var(--text-2); line-height: 1.55; }
-    .choice-cost {
-      font-size: 12px;
-      color: var(--text-3);
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      line-height: 1.45;
-    }
-
-    .c3-block {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .c3-block:last-child { margin-bottom: 0; }
-    .c3-label {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-2);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .toggle-btn {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-2);
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .toggle-btn.on {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .prompt-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .hero-headline {
+      font-size: 21px; font-weight: 750; line-height: 1.3; letter-spacing: -0.3px;
       margin-bottom: 8px;
     }
-    .prompt-item:last-child { margin-bottom: 0; }
-    .prompt-topic {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-3);
-      background: var(--surface-2);
-      padding: 1px 7px;
-      border-radius: 6px;
-      margin-bottom: 5px;
+    .hero-summary {
+      font-size: 13.5px; line-height: 1.58; color: var(--text-soft);
     }
-    .prompt-q { font-size: 13.5px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
-    .opt-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .opt-btn {
-      font-size: 12.5px;
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .opt-btn:active { background: var(--accent-soft); border-color: var(--accent); }
-    .opt-btn.ghost {
-      border-style: dashed;
-      background: transparent;
-      color: var(--text-2);
-    }
-    .opt-btn.skip {
-      border-color: transparent;
-      background: transparent;
-      color: var(--text-3);
-      padding: 6px 8px;
-    }
-    .custom-ans-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .custom-ans-input {
-      flex: 1;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--text);
-      padding: 6px 10px;
-      font-size: 13px;
-      font-family: inherit;
-      outline: none;
-    }
-    .custom-ans-input:focus { border-color: var(--accent); }
-
-    .answered-bar {
-      font-size: 12.5px;
-      color: var(--text-3);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .answered-pill {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px 8px;
-      color: var(--text-2);
+    .anchors-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .anchor-pill {
+      font-size: 11px; color: var(--text-soft); background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
     }
 
-    .feel-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
+    /* 准备度圆环 */
+    .ring-wrap {
+      width: 78px; height: 78px; flex-shrink: 0; position: relative;
+      display: flex; align-items: center; justify-content: center;
     }
-    .feel-btn {
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text-2);
-      border-radius: 9px;
-      padding: 8px 4px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: center;
+    .ring-svg { width: 78px; height: 78px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 7; }
+    .ring-fg { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+    .ring-num {
+      position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1;
     }
-    .feel-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
+    .ring-num strong { font-size: 22px; font-weight: 750; }
+    .ring-num span { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* 2. 核心碰撞卡 */
+    .card-kicker {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .signal-title { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; line-height: 1.38; }
+    .signal-detail { font-size: 13.5px; line-height: 1.62; color: var(--text-soft); }
+    .prompt-box {
+      margin-top: 12px; padding: 11px 12px; border-radius: 14px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .prompt-q { font-size: 13px; line-height: 1.5; color: var(--text); }
+    .prompt-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .signal-foot {
+      margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
 
-    .date-pills { display: inline-flex; gap: 4px; }
-    .date-pill {
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text-2);
-      cursor: pointer;
+    /* 3. 4 个定盘迷你指标卡 */
+    .metric-card {
+      cursor: pointer; transition: border-color 0.15s ease, transform 0.12s ease;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 118px;
     }
-    .date-pill.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
+    .metric-card:active { transform: scale(0.98); }
+    .metric-card:hover { border-color: var(--border-strong); }
+    .m-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .m-val-row { display: flex; align-items: baseline; gap: 4px; margin: 6px 0 4px; }
+    .m-val { font-size: 24px; font-weight: 750; letter-spacing: -0.5px; }
+    .m-unit { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .m-delta { font-size: 12px; font-weight: 600; color: var(--accent); }
+    .m-base { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* 4. 今日行动卡 */
+    .action-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 768px) { .action-list { grid-template-columns: 1fr 1fr; } }
+    .action-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 15px; padding: 12px 13px;
+    }
+    .action-tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .tag-train { color: var(--accent); background: var(--accent-soft); }
+    .tag-recover { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+    .action-text { font-size: 13.5px; line-height: 1.58; color: var(--text); }
+
+    /* 5. 近 7 日 HRV 柱图 + ACWR + 昨日运动 */
+    .bar-chart {
+      display: flex; align-items: flex-end; gap: 6px; height: 74px; margin-top: 10px; padding-top: 12px;
+    }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .bar-val { font-size: 10px; color: var(--muted); }
+    .bar-fill {
+      width: 100%; max-width: 24px; border-radius: 6px 6px 3px 3px;
+      background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      min-height: 6px; transition: height 0.3s ease;
+    }
+    .bar-col:last-child .bar-fill { background: var(--accent); }
+    .bar-lbl { font-size: 10px; color: var(--muted); }
+
+    .load-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .load-ratio { font-size: 26px; font-weight: 750; }
+    .load-tag { font-size: 11.5px; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+    .load-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .act-divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .act-name { font-size: 14px; font-weight: 650; }
+    .act-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    /* ==================== Tab 2: 对话页（原生聊天体验） ==================== */
+    .chat-layout {
+      display: flex; flex-direction: column;
+      height: calc(100dvh - var(--safe-top) - var(--tab-h) - var(--safe-bottom) - 74px);
+      min-height: 440px; gap: 10px;
+    }
+    .mounted-capsule {
+      background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+      border-radius: 15px; padding: 9px 12px; font-size: 12px; color: var(--text-soft);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .mounted-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .mounted-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .feel-strip {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto; flex-shrink: 0;
+      padding-bottom: 2px; scrollbar-width: none;
+    }
+    .feel-strip::-webkit-scrollbar { display: none; }
+    .feel-chip {
+      flex-shrink: 0; font-size: 12px; padding: 5px 11px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); cursor: pointer;
+    }
+    .feel-chip.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 650;
+    }
+    .chat-stream {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 4px 2px;
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 88%; }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.assistant { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 11px 14px; border-radius: 18px; font-size: 14px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-row.user .bubble {
+      background: var(--accent); color: #050507; font-weight: 500; border-bottom-right-radius: 5px;
+    }
+    .msg-row.assistant .bubble {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 5px;
+    }
+    .msg-meta { font-size: 10.5px; color: var(--muted); margin-top: 3px; padding: 0 4px; }
+    .chat-bar {
+      display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 8px 8px 8px 12px;
+    }
+    .chat-input {
+      flex: 1; background: transparent; border: none; outline: none; resize: none;
+      font-size: 14.5px; line-height: 1.45; max-height: 100px; min-height: 24px; padding: 4px 0;
     }
 
-    textarea.chat-input {
-      width: 100%;
-      min-height: 76px;
-      resize: vertical;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--card);
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-      line-height: 1.55;
-      outline: none;
-    }
-    textarea.chat-input:focus { border-color: var(--accent); }
+    /* ==================== Tab 3: 档案页 ==================== */
+    .stack { display: flex; flex-direction: column; gap: 11px; }
+    .tl-card { padding: 15px 16px; }
+    .tl-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tl-date { font-size: 14px; font-weight: 700; }
+    .tl-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tl-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-soft); }
+    .tl-body { font-size: 13px; line-height: 1.6; color: var(--text-soft); display: flex; flex-direction: column; gap: 5px; }
+    .tl-body strong { color: var(--text); }
 
-    .input-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
+    /* ==================== Tab 4: 设置页 ==================== */
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
     }
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 9px;
-      padding: 8px 16px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-ghost {
-      background: var(--card);
-      color: var(--text-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .btn-ghost:disabled { opacity: 0.55; }
-    .status-hint { font-size: 12.5px; color: var(--text-3); }
-    .status-err { font-size: 12.5px; color: var(--danger); margin-top: 6px; word-break: break-word; }
-
-    .chat-list {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .chat-msg {
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      max-width: 92%;
-    }
-    .chat-msg.user {
-      align-self: flex-end;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-    .chat-msg.assistant {
-      align-self: flex-start;
-      background: var(--card);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-    }
-    .chat-ts {
-      font-size: 10.5px;
-      color: var(--text-3);
-      margin-top: 4px;
-      text-align: right;
-    }
-    .watch-list {
-      margin: 8px 0 0;
-      padding-left: 18px;
-      color: var(--text-2);
-      font-size: 13px;
-    }
-    .watch-list li { margin-bottom: 3px; }
-
-    .note-list {
-      margin-top: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .note-row {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 13px;
-    }
-    .note-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .mini-btn {
-      font-size: 11.5px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-2);
-      cursor: pointer;
-    }
-    .mini-btn.del { color: var(--danger); border-color: var(--danger-soft); }
-
-    .regen-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .tab-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .archive-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .archive-item:last-child { margin-bottom: 0; }
-    .archive-date {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .archive-rel { font-size: 11.5px; font-weight: 500; color: var(--text-3); }
-    .archive-line { font-size: 13px; color: var(--text-2); margin-bottom: 6px; line-height: 1.55; }
-    .archive-slice {
-      font-size: 12.5px;
-      color: var(--text-3);
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-    }
-    .archive-ai {
-      background: var(--card);
-      border-left: 3px solid var(--accent);
-      border-radius: 0 8px 8px 0;
-      padding: 9px 11px;
-      font-size: 13px;
-      color: var(--text);
-      line-height: 1.6;
-    }
-    .archive-ai strong { display: block; font-size: 12px; color: var(--accent); margin-bottom: 3px; }
-
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-child { padding-top: 0; }
+    .s-title { font-size: 14px; font-weight: 600; }
+    .s-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .mem-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 13.5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--surface-2); border-radius: 13px; font-size: 13px;
     }
-    .mem-tag {
-      display: inline-block;
-      font-size: 11px;
-      color: var(--text-3);
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 1px 6px;
-      border-radius: 5px;
-      margin-right: 6px;
+
+    /* ==================== 底部 4-Tab 一级导航 ==================== */
+    .tabbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      height: calc(var(--tab-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: center;
     }
-    .empty-tip {
-      font-size: 13.5px;
-      color: var(--text-3);
-      padding: 10px 0;
+    .tabbar-inner {
+      width: 100%; max-width: 640px; height: var(--tab-h);
+      display: grid; grid-template-columns: repeat(4, 1fr);
     }
-    .more-btn {
-      width: 100%;
-      margin-top: 10px;
-      padding: 8px;
-      border-radius: 10px;
-      border: 1px dashed var(--border-strong);
-      background: transparent;
-      color: var(--text-2);
-      font-size: 13px;
-      cursor: pointer;
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 11px; font-weight: 550; cursor: pointer;
     }
-    details.hist-note {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
+    .tab-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .tab-btn.active { color: var(--accent); }
+
+    /* ==================== 二级详情半屏抽屉 ==================== */
+    .sheet-mask {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(6px);
+      display: none; align-items: flex-end; justify-content: center;
     }
-    details.hist-note summary {
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-2);
+    .sheet-mask.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 720px; max-height: 84dvh; overflow-y: auto;
+      background: var(--surface-solid); border: 1px solid var(--border-strong);
+      border-radius: 26px 26px 0 0; padding: 14px 18px calc(22px + var(--safe-bottom));
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(32px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--border-strong); margin: 0 auto 14px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sheet-title { font-size: 17px; font-weight: 700; }
+    .dim-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 12px 0; }
+    @media (min-width: 640px) { .dim-grid { grid-template-columns: 1fr 1fr; } }
+    .dim-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .dim-card h4 { font-size: 12.5px; color: var(--accent); margin-bottom: 5px; }
+    .dim-card p { font-size: 13px; line-height: 1.58; color: var(--text-soft); }
+    .choice-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+    .choice-card strong { font-size: 13.5px; color: var(--text); display: block; margin-bottom: 4px; }
+    .choice-card p { font-size: 13px; color: var(--text-soft); line-height: 1.52; }
+    .choice-cost { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .trend-svg { width: 100%; height: 110px; display: block; margin: 8px 0; }
+    .toast {
+      position: fixed; top: calc(16px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+      z-index: 80; background: var(--surface-solid); border: 1px solid var(--border-strong);
+      color: var(--text); font-size: 13px; padding: 9px 16px; border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4); display: none;
     }
   </style>
 </head>
 <body>
-  <div class="wrap" id="app">
-    <div class="card"><div class="empty-tip">正在同步数据...</div></div>
+  <div class="ambient-glow"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="app-title" id="topTitle">今日</span>
+        <span class="demo-pill" id="demoPill">离线演示</span>
+      </div>
+      <div class="topbar-right">
+        <select id="dateSelect" class="pill-select" onchange="onDateSelect()"></select>
+        <button class="icon-btn" id="topActionBtn" onclick="onTopAction()">刷新</button>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: 今日 (Bento Grid) ==================== -->
+    <main id="view-today" class="view active">
+      <div class="bento">
+        <!-- 1. Hero 决策卡 -->
+        <section class="glass hero-card span-full">
+          <div class="hero-row">
+            <div class="hero-main">
+              <div class="status-badge">
+                <span class="status-dot"></span>
+                <span id="statusLabel">加载中</span>
+              </div>
+              <h1 class="hero-headline" id="heroHeadline">正在同步你的手表与记录…</h1>
+              <p class="hero-summary" id="heroSummary">稍候片刻，正在拉取最新睡眠、HRV 与负荷对比。</p>
+            </div>
+            <div class="ring-wrap" aria-label="准备度评分">
+              <svg class="ring-svg" viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="33"></circle>
+                <circle class="ring-fg" id="scoreRing" cx="40" cy="40" r="33" stroke-dasharray="207.3" stroke-dashoffset="207.3"></circle>
+              </svg>
+              <div class="ring-num">
+                <strong id="scoreNum">--</strong>
+                <span>准备度</span>
+              </div>
+            </div>
+          </div>
+          <div class="anchors-row" id="anchorsRow" style="display:none;"></div>
+        </section>
+
+        <!-- 2. 核心碰撞卡（手表信号 × 现实事件 + 轻追问 + 一键开聊） -->
+        <section class="glass span-full">
+          <div class="card-kicker">
+            <span>核心碰撞信号</span>
+            <span id="signalEventTag"></span>
+          </div>
+          <div class="signal-title" id="signalTitle">等待数据研判</div>
+          <div class="signal-detail" id="signalDetail">--</div>
+          <div class="prompt-box" id="promptBox" style="display:none;">
+            <div class="prompt-q" id="promptQ"></div>
+            <div class="prompt-opts" id="promptOpts"></div>
+          </div>
+          <div class="signal-foot">
+            <span style="font-size:11.5px;color:var(--muted);" id="updatedMeta"></span>
+            <button class="btn btn-accent btn-mini" onclick="switchTab('chat')">带着今天数据直接聊 →</button>
+          </div>
+        </section>
+
+        <!-- 3. 4 个定盘迷你指标卡 (HRV / 睡眠 / 静息心率 / 夜间回充) -->
+        <article class="glass metric-card span-1" onclick="openMetricSheet('hrv')">
+          <div class="m-head"><span>HRV</span><span>↗</span></div>
+          <div>
+            <div class="m-val-row"><span class="m-val" id="mHrvVal">--</span><span class="m-unit" id="mHrvUnit"></span></div>
+            <div class="m-delta" id="mHrvDelta">--</div>
+            <div class="m-base" id="mHrvBase">--</div>
+          </div>
+        </article>
+
+        <article class="glass metric-card span-1" onclick="openMetricSheet('sleep')">
+          <div class="m-head"><span>睡眠</span><span>↗</span></div>
+          <div>
+            <div class="m-val-row"><span class="m-val" id="mSleepVal">--</span><span class="m-unit" id="mSleepUnit"></span></div>
+            <div class="m-delta" id="mSleepDelta">--</div>
+            <div class="m-base" id="mSleepBase">--</div>
+          </div>
+        </article>
+
+        <article class="glass metric-card span-1" onclick="openMetricSheet('rhr')">
+          <div class="m-head"><span>静息心率</span><span>↗</span></div>
+          <div>
+            <div class="m-val-row"><span class="m-val" id="mRhrVal">--</span><span class="m-unit">bpm</span></div>
+            <div class="m-delta" id="mRhrDelta">--</div>
+            <div class="m-base" id="mRhrBase">--</div>
+          </div>
+        </article>
+
+        <article class="glass metric-card span-1" onclick="openMetricSheet('recharge')">
+          <div class="m-head"><span>夜间回充</span><span>↗</span></div>
+          <div>
+            <div class="m-val-row"><span class="m-val" id="mRecVal">--</span><span class="m-unit" id="mRecUnit"></span></div>
+            <div class="m-delta" id="mRecDelta">--</div>
+            <div class="m-base" id="mRecBase">--</div>
+          </div>
+        </article>
+
+        <!-- 4. 今日行动建议卡（训练 + 恢复） -->
+        <section class="glass span-full">
+          <div class="card-kicker">
+            <span>今日执行建议</span>
+            <button class="btn btn-ghost btn-mini" onclick="openFullInsightSheet()">展开完整研判 →</button>
+          </div>
+          <div class="action-list" id="actionList"></div>
+        </section>
+
+        <!-- 5A. 近 7 日 HRV 迷你柱状图 -->
+        <section class="glass span-half">
+          <div class="card-kicker">
+            <span>近 7 日 HRV</span>
+            <span id="hrv7dHint">夜间均值</span>
+          </div>
+          <div class="bar-chart" id="hrvBarChart"></div>
+        </section>
+
+        <!-- 5B. ACWR 负荷比 + 昨日主动运动 -->
+        <section class="glass span-half">
+          <div class="card-kicker"><span>负荷比 (ACWR)</span></div>
+          <div class="load-row">
+            <span class="load-ratio" id="loadRatio">--</span>
+            <span class="load-tag" id="loadLabel">基线积累中</span>
+          </div>
+          <div class="load-sub" id="loadSub">急性 -- · 慢性 --</div>
+          <div class="act-divider"></div>
+          <div class="card-kicker" style="margin-bottom:4px;"><span>最近主动运动</span></div>
+          <div class="act-name" id="actName">暂无记录</div>
+          <div class="act-meta" id="actMeta">--</div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: 对话 (独立高频主入口) ==================== -->
+    <main id="view-chat" class="view">
+      <div class="chat-layout">
+        <div class="mounted-capsule" onclick="openFullInsightSheet()">
+          <div class="mounted-left">
+            <span class="status-dot"></span>
+            <span class="mounted-text" id="mountedText">已自动挂载最新手表数据</span>
+          </div>
+          <span style="font-size:11px;color:var(--accent);flex-shrink:0;">详情</span>
+        </div>
+
+        <div class="feel-strip" id="feelStrip">
+          <span style="font-size:11.5px;color:var(--muted);flex-shrink:0;">今日体感:</span>
+          <button class="feel-chip" data-feel="很累" onclick="pickFeel(this)">很累</button>
+          <button class="feel-chip" data-feel="有点累" onclick="pickFeel(this)">有点累</button>
+          <button class="feel-chip" data-feel="一般般" onclick="pickFeel(this)">一般般</button>
+          <button class="feel-chip" data-feel="还不错" onclick="pickFeel(this)">还不错</button>
+          <button class="feel-chip" data-feel="状态很好" onclick="pickFeel(this)">状态很好</button>
+        </div>
+
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="chat-bar">
+          <textarea id="chatInput" class="chat-input" rows="1" placeholder="直接问计划、说状态或记一件事（无需贴手表数据）…" onkeydown="onChatKey(event)"></textarea>
+          <button class="btn btn-accent btn-mini" id="chatSendBtn" onclick="sendChat()" style="padding:8px 14px;">发送</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: 档案 (历史回溯与长期趋势) ==================== -->
+    <main id="view-archive" class="view">
+      <div class="stack">
+        <section class="glass">
+          <div class="card-kicker">
+            <span>近 14 天趋势（睡眠分 / 静息心率）</span>
+            <span id="archiveDaysCount"></span>
+          </div>
+          <svg class="trend-svg" id="archiveTrendSvg" viewBox="0 0 360 105"></svg>
+          <div style="display:flex;gap:14px;font-size:11.5px;color:var(--muted);">
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;margin-right:4px;"></i>睡眠分</span>
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#38bdf8;margin-right:4px;"></i>静息心率</span>
+          </div>
+        </section>
+        <div class="stack" id="archiveList"></div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: 设置 (收纳低频与系统体检) ==================== -->
+    <main id="view-settings" class="view">
+      <div class="stack">
+        <section class="glass">
+          <div class="card-kicker"><span>外观与日常控制</span></div>
+          <div class="setting-row">
+            <div>
+              <div class="s-title">界面主题</div>
+              <div class="s-sub">默认深色毛玻璃，支持浅色或跟随系统</div>
+            </div>
+            <select id="themeSelect" class="pill-select" onchange="setThemeMode(this.value)">
+              <option value="dark">深色</option>
+              <option value="light">浅色</option>
+              <option value="auto">跟随系统</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="s-title">摘表休息模式</div>
+              <div class="s-sub">开启后后台自动跳过 Garmin 登录，避免 429</div>
+            </div>
+            <button class="btn btn-mini" id="unwornBtn" onclick="toggleUnworn()">已关闭</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="s-title">当前设备时区</div>
+              <div class="s-sub" id="tzStatusSub">检测中…</div>
+            </div>
+            <button class="btn btn-mini" onclick="syncDeviceTimezone(true)">立即同步</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="s-title">导出全部历史数据</div>
+              <div class="s-sub">下载本地 JSON 备份（只读，不删库）</div>
+            </div>
+            <button class="btn btn-mini" onclick="exportBackup()">导出 JSON</button>
+          </div>
+        </section>
+
+        <section class="glass">
+          <div class="card-kicker">
+            <span>系统体检（真实模型透明透出）</span>
+            <button class="btn btn-ghost btn-mini" onclick="loadHealth(true)">刷新体检</button>
+          </div>
+          <div id="healthBox" style="font-size:13px;line-height:1.75;color:var(--text-soft);">加载中…</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-mini" onclick="testTelegram()">测试 Telegram 推送</button>
+            <button class="btn btn-accent btn-mini" id="settingsRegenBtn" onclick="triggerRegenerate()">手动重算最新报告</button>
+          </div>
+        </section>
+
+        <section class="glass">
+          <div class="card-kicker"><span>AI 已记住的你（点删除可立刻停用）</span></div>
+          <div class="stack" id="memList" style="gap:8px;"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 底部 4-Tab 一级导航 -->
+  <nav class="tabbar" aria-label="主导航">
+    <div class="tabbar-inner">
+      <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+        <span>今日</span>
+      </button>
+      <button class="tab-btn" data-tab="chat" onclick="switchTab('chat')">
+        <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1.2-3.6A8 8 0 1 1 21 12Z"/></svg>
+        <span>对话</span>
+      </button>
+      <button class="tab-btn" data-tab="archive" onclick="switchTab('archive')">
+        <svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-5 4 3 4-6"/></svg>
+        <span>档案</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 二级半屏详情抽屉 -->
+  <div class="sheet-mask" id="sheetMask" onclick="closeSheet(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title" id="sheetTitle">详情</div>
+        <button class="btn btn-ghost btn-mini" onclick="closeSheet()">关闭</button>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
   </div>
 
   <script>
     const SUPABASE_URL = "https://gbgkztqhntbktmslgcbe.supabase.co";
     const SUPABASE_KEY = "sb_publishable_cqItWRBqinihXtO6yvcOpw_U7IBu4OJ";
-    const BRAIN_API = `${SUPABASE_URL}/functions/v1/brain-api`;
-    const BKK_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-    const FEEL_OPTIONS = ["很累", "有点累", "一般般", "还不错", "状态很好"];
-
-    const state = {
-      themeMode: localStorage.getItem("fh_theme") || "auto",
-      vitals: [],
-      reports: [],
-      contexts: [],
-      memories: [],
-      activities: [],
-      selectedDate: null,
-      compareMode: "prev",
-      activeMetric: null,
-      noteTargetOffset: 0,
-      customPromptOpenId: null,
-      archiveCollapsed: localStorage.getItem("fh_archive_collapsed") === "1",
-      archiveShowAll: false,
-      archiveTab: "timeline",
-      sendingChat: false,
-      regenerating: false,
-      chatError: "",
-      regenError: "",
-      draftText: "",
+    const BRAIN_API_URL = `${SUPABASE_URL}/functions/v1/brain-api`;
+    const SB_HEADERS = {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
     };
 
-    const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
+    /* 内置离线兜底演示数据 */
+    const FALLBACK_REPORT = {
+      date: "2026-12-19",
+      updated_at: "演示模式",
+      status_level: "yellow",
+      status_label: "恢复中 · 控量",
+      readiness_score: 76,
+      headline: "底盘还在，今天降量别硬顶",
+      summary: "昨晚睡了 6h40m（75分，较基线 -13），但 RHR 48 与 HRV 平衡，主要是睡晚了。",
+      key_signal: {
+        title: "入睡偏晚撞上连续两日训练负荷",
+        detail: "夜间电量从 19 回充到 85（+66），睡着后的修复效率并不差，主要欠账在入睡时间拖后。",
+        related_event: "连续训练"
+      },
+      actions: [
+        { type: "train", label: "今日训练", detail: "优先上肢分化或 30 分钟轻松有氧（心率<135），总组数砍 25%。" },
+        { type: "recover", label: "今日恢复", detail: "今晚 23:30 前躺下补齐 1 小时睡眠缺口，晚餐在睡前 3 小时完成。" }
+      ],
+      metrics: {
+        hrv: { value: "88", unit: "ms", sub: "BALANCED", delta: "+2%", trend: "flat", baseline: "7日均 86ms" },
+        sleep: { value: "6h40m", unit: "75分", score: 75, delta: "-13分", trend: "down", baseline: "7日均 88分" },
+        rhr: { value: "48", unit: "bpm", delta: "+1 bpm", trend: "flat", baseline: "7日均 47 bpm" },
+        recharge: { value: "+66", unit: "19→85", pre_bed: 19, morning_peak: 85, delta: "-4", trend: "flat", baseline: "7日均 +70" }
+      },
+      load: { acute: 420, chronic: 365, ratio: 1.15, label: "最佳推进区" },
+      yesterday_activity: { name: "力量训练", meta: "52分钟 · 均心率 108 · 负荷 68" },
+      hrv_7d: [
+        { label: "12-13", value: 82 }, { label: "12-14", value: 85 }, { label: "12-15", value: 84 },
+        { label: "12-16", value: 89 }, { label: "12-17", value: 87 }, { label: "12-18", value: 86 }, { label: "12-19", value: 88 }
+      ],
+      event_anchors: ["离线演示数据"],
+      causal_insight: "当前未能连接到云端数据库，展示内置演示样本。",
+      dimensions: { training: "中等强度控量。", diet: "碳水蛋白吃够。", daily: "午后可小憩 20 分钟。", sleep: "23:30 前入睡。" },
+      dynamic_choices: [
+        { title: "控量练背/肩（推荐）", action: "总组数减 1/4，不追力竭", cost: "保住频率，明早 RHR 保持稳定" },
+        { title: "纯歇一天", action: "散步拉伸为主", cost: "彻底卸掉累积酸痛，明天可上强度" }
+      ],
+      mounted_summary: "演示模式 · 睡眠 6h40m(75分) · RHR 48 · HRV 88ms",
+      model_meta: { model_name: "offline-demo", is_degraded: false }
+    };
+
+    /* 状态变量 */
+    let activeTab = "today";
+    let reports = [];
+    let vitalsList = [];
+    let vitalsByDate = {};
+    let ctxByDate = {};
+    let activities = [];
+    let memories = [];
+    let selectedDate = "";
+    let isOfflineDemo = false;
+
+    const darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
     function applyTheme() {
-      const dark = state.themeMode === "dark" || (state.themeMode === "auto" && mediaDark.matches);
-      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      const mode = localStorage.getItem("fh7_theme") || "dark";
+      const sel = document.getElementById("themeSelect");
+      if (sel) sel.value = mode;
+      const resolved = mode === "auto" ? (darkMQ.matches ? "dark" : "light") : mode;
+      document.documentElement.setAttribute("data-theme", resolved);
+      document.getElementById("themeColorMeta").setAttribute("content", resolved === "dark" ? "#050507" : "#f2f4f8");
     }
-    mediaDark.addEventListener("change", () => {
-      if (state.themeMode === "auto") applyTheme();
-    });
+    function setThemeMode(m) { localStorage.setItem("fh7_theme", m); applyTheme(); }
+    darkMQ.addEventListener?.("change", () => { if ((localStorage.getItem("fh7_theme") || "dark") === "auto") applyTheme(); });
     applyTheme();
 
-    function physioToday(offsetDays = 0) {
-      return new Date(Date.now() + BKK_OFFSET_MS - 4 * 3600000 + offsetDays * 86400000)
-        .toISOString()
-        .slice(0, 10);
+    /* 动态时区与生理日界 (04:00 切日) */
+    function deviceOffsetMin() { return -new Date().getTimezoneOffset(); }
+    function deviceTzName() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Bangkok"; } catch { return "Asia/Bangkok"; } }
+    function physioDate(shiftDays = 0) {
+      const ms = Date.now() + deviceOffsetMin() * 60000 - 4 * 3600000 + shiftDays * 86400000;
+      return new Date(ms).toISOString().slice(0, 10);
     }
-    function shiftDate(dateStr, offsetDays) {
-      const d = new Date(`${dateStr}T12:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
+    function weekdayZh(d) {
+      const w = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      return w[new Date(`${d}T12:00:00Z`).getUTCDay()] || "";
     }
-    function weekdayZh(dateStr) {
-      const arr = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-      return arr[new Date(`${dateStr}T12:00:00Z`).getUTCDay()] || "";
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
-    function shortDate(dateStr) {
-      return dateStr ? dateStr.slice(5) : "";
-    }
-    function relDayLabel(dateStr) {
-      const today = physioToday(0);
-      const diff = Math.round((new Date(`${today}T12:00:00Z`) - new Date(`${dateStr}T12:00:00Z`)) / 86400000);
-      if (diff === 0) return "今天";
-      if (diff === 1) return "昨天";
-      if (diff === 2) return "前天";
-      if (diff > 2) return `${diff}天前`;
-      return "";
-    }
-    function fmtDuration(mins) {
-      if (mins == null || isNaN(mins)) return "--";
-      const total = Math.round(Number(mins));
-      const h = Math.floor(total / 60);
-      const m = total % 60;
-      return h > 0 ? `${h}小时${m}分` : `${m}分`;
-    }
-    function esc(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-    function hrvZh(status) {
-      const s = String(status || "").toUpperCase();
-      if (s === "BALANCED") return "平衡";
-      if (s === "UNBALANCED") return "波动";
-      if (s === "LOW" || s === "POOR") return "偏低";
-      if (s === "HIGH") return "偏高";
-      return "校准中";
-    }
-    function sleepGrade(score) {
-      if (score == null) return "未佩戴";
-      if (score >= 85) return "睡得扎实";
-      if (score >= 75) return "恢复尚可";
-      if (score >= 65) return "略显浅短";
-      return "明显偏缺";
-    }
-    function rhrGrade(rhr, baseline) {
-      if (rhr == null) return "未记录";
-      if (baseline == null) return "底盘平稳";
-      const diff = rhr - baseline;
-      if (diff >= 4) return "偏高紧绷";
-      if (diff <= -3) return "低稳省力";
-      return "底盘平稳";
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    async function sbReq(path, opts = {}) {
-      const headers = {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        "Content-Type": "application/json",
-      };
-      if (opts.prefer) headers["Prefer"] = opts.prefer;
-      const res = await fetch(`${SUPABASE_URL}${path}`, {
-        method: opts.method || "GET",
-        headers,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    async function sbFetch(path, opts = {}) {
+      const sep = path.includes("?") ? "&" : "?";
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}${sep}_t=${Date.now()}`, {
+        cache: "no-store",
+        ...opts,
+        headers: { ...SB_HEADERS, ...(opts.headers || {}) },
       });
-      const text = await res.text();
-      if (!res.ok) throw new Error(`${res.status}: ${text.slice(0, 160)}`);
-      return text ? JSON.parse(text) : null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.status === 204 ? [] : await res.json();
     }
 
     async function callBrain(payload) {
-      const res = await fetch(BRAIN_API, {
+      const res = await fetch(`${BRAIN_API_URL}?_t=${Date.now()}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-        },
+        cache: "no-store",
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
+      if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
       return data;
     }
 
-    async function loadAll() {
-      const [vitals, reports, contexts, memories, activities] = await Promise.all([
-        sbReq(`/rest/v1/daily_vitals?order=date.desc&limit=30`),
-        sbReq(`/rest/v1/daily_reports?order=date.desc&limit=30`),
-        sbReq(`/rest/v1/daily_context?order=date.desc&limit=30`),
-        sbReq(`/rest/v1/ai_memories?active=eq.true&order=date.desc.nullslast,id.desc&limit=40`),
-        sbReq(`/rest/v1/garmin_activities?order=start_time.desc&limit=30`).catch(() => []),
-      ]);
-      state.vitals = vitals || [];
-      state.reports = reports || [];
-      state.contexts = contexts || [];
-      state.memories = memories || [];
-      state.activities = activities || [];
-
-      if (!state.selectedDate) state.selectedDate = getLatestSettlementDate();
-      render();
+    /* 自动上报设备时区（静默） */
+    async function syncDeviceTimezone(manual = false) {
+      const tz = deviceTzName();
+      const offsetMin = deviceOffsetMin();
+      const sub = document.getElementById("tzStatusSub");
+      if (sub) sub.textContent = `${tz} (UTC${offsetMin >= 0 ? "+" : ""}${offsetMin / 60})`;
+      const cacheKey = `${tz}:${offsetMin}`;
+      if (!manual && localStorage.getItem("fh7_tz_synced") === cacheKey) return;
+      try {
+        await callBrain({ action: "sync_timezone", timezone: tz, tz_offset_min: offsetMin });
+        localStorage.setItem("fh7_tz_synced", cacheKey);
+        if (manual) showToast(`时区已同步：${tz}`);
+      } catch (e) {
+        if (manual) showToast(`同步失败：${e.message}`);
+      }
     }
 
-    function getCleanVitals() {
-      return state.vitals.filter((v) => v.metric_version !== "v1_legacy_pre_bed");
+    /* 主数据拉取 */
+    async function loadAll(quiet = false) {
+      try {
+        const [reps, vits, ctxs, acts, mems] = await Promise.all([
+          sbFetch("daily_reports?order=date.desc&limit=30"),
+          sbFetch("daily_vitals?order=date.desc&limit=45"),
+          sbFetch("daily_context?order=date.desc&limit=30"),
+          sbFetch("garmin_activities?order=date.desc&limit=30").catch(() => []),
+          sbFetch("ai_memories?active=eq.true&memory_type=neq.config&order=date.desc.nullslast,id.desc&limit=40").catch(() => []),
+        ]);
+        isOfflineDemo = false;
+        document.getElementById("demoPill").style.display = "none";
+
+        reports = reps;
+        vitalsByDate = {};
+        vits.forEach(v => {
+          if (!vitalsByDate[v.date] || v.metric_version !== "v1_legacy_pre_bed") vitalsByDate[v.date] = v;
+        });
+        vitalsList = Object.values(vitalsByDate)
+          .filter(v => v.metric_version !== "v1_legacy_pre_bed")
+          .sort((a, b) => a.date.localeCompare(b.date));
+        ctxByDate = {};
+        ctxs.forEach(c => { ctxByDate[c.date] = c; });
+        activities = acts;
+        memories = mems;
+
+        const dates = Array.from(new Set([
+          ...reports.map(r => r.date),
+          ...vitalsList.map(v => v.date),
+        ])).sort().reverse();
+
+        const sel = document.getElementById("dateSelect");
+        sel.innerHTML = dates.map((d, i) => `<option value="${d}">${d.slice(5)} ${weekdayZh(d)}${i === 0 ? " · 最新" : ""}</option>`).join("");
+        if (!selectedDate || !dates.includes(selectedDate)) selectedDate = dates[0] || physioDate(-1);
+        sel.value = selectedDate;
+
+        renderAll();
+        if (!quiet) syncDeviceTimezone(false);
+      } catch (e) {
+        isOfflineDemo = true;
+        document.getElementById("demoPill").style.display = "inline-block";
+        renderTodayFromJson(FALLBACK_REPORT, null);
+        if (!quiet) showToast("网络异常，已切入离线演示模式");
+      }
     }
-    function getLatestSettlementDate() {
-      if (state.reports.length) return state.reports[0].date;
-      if (state.vitals.length) return state.vitals[0].date;
-      return physioToday(-1);
+
+    function getActiveReportJson() {
+      if (isOfflineDemo) return FALLBACK_REPORT;
+      const rep = reports.find(r => r.date === selectedDate) || reports[0];
+      const v = vitalsByDate[selectedDate] || vitalsList[vitalsList.length - 1];
+      const rj = rep?.report_json;
+      if (rj && rj.schema_version === "7.0") return rj;
+
+      // 兼容旧版 6.0 report_json 渲染
+      const ex = v?.extra_metrics || {};
+      const pre = ex.body_battery_pre_bed, morn = ex.body_battery_morning_peak ?? v?.body_battery;
+      const rec = (pre != null && morn != null) ? Math.max(0, Math.round(morn - pre)) : null;
+      return {
+        date: rep?.date || selectedDate,
+        updated_at: rep?.report_version || "",
+        status_level: (v?.sleep_score ?? 75) >= 82 ? "green" : ((v?.sleep_score ?? 75) < 65 ? "red" : "yellow"),
+        status_label: "旧版报告 · 建议重算",
+        readiness_score: v?.sleep_score ?? 72,
+        headline: rj?.headline || "数据已就绪，点右上角更新 7.0 报告",
+        summary: rj?.causal_insight || rep?.report_text?.slice(0, 90) || "点击右上角更新按钮生成 7.0 深度研判。",
+        key_signal: { title: "旧版数据兼容展示", detail: rj?.causal_insight || "已加载 6.0 报告，重算一次即可解锁完整 7.0 对比与行动建议。" },
+        actions: [
+          { type: "train", label: "今日训练", detail: rj?.dimensions?.training || "点击右上角更新获取具体心率与训练量建议。" },
+          { type: "recover", label: "今日恢复", detail: rj?.dimensions?.sleep || "点击右上角更新获取今晚作息与恢复建议。" }
+        ],
+        metrics: {
+          hrv: { value: ex.hrv_last_night_avg != null ? `${Math.round(ex.hrv_last_night_avg)}` : (v?.hrv_status || "--"), unit: ex.hrv_last_night_avg != null ? "ms" : "", delta: v?.hrv_status || "--", baseline: "待 7.0 重算" },
+          sleep: { value: ex.sleep_total_min ? `${Math.floor(ex.sleep_total_min/60)}h${String(ex.sleep_total_min%60).padStart(2,"0")}m` : `${v?.sleep_score ?? "--"}`, unit: v?.sleep_score != null ? `${v.sleep_score}分` : "", delta: "已同步", baseline: "待 7.0 重算" },
+          rhr: { value: v?.resting_hr != null ? `${v.resting_hr}` : "--", unit: "bpm", delta: "已同步", baseline: "待 7.0 重算" },
+          recharge: { value: rec != null ? `+${rec}` : "--", unit: pre != null && morn != null ? `${pre}→${morn}` : "", delta: "夜间回充", baseline: "固定结算" }
+        },
+        load: { acute: null, chronic: null, ratio: null, label: "待 7.0 重算" },
+        yesterday_activity: activities[0] ? { name: activities[0].activity_name || activities[0].activity_type || "运动", meta: `${Math.round(activities[0].duration_min || 0)}分钟` } : null,
+        hrv_7d: vitalsList.slice(-7).map(x => ({ label: x.date.slice(5), value: x.extra_metrics?.hrv_last_night_avg ?? null })),
+        event_anchors: rj?.event_anchors || [],
+        causal_insight: rj?.causal_insight || rep?.report_text || "",
+        dimensions: rj?.dimensions || {},
+        dynamic_choices: rj?.dynamic_choices || [],
+        mounted_summary: `已自动挂载：睡眠 ${v?.sleep_score ?? "--"}分 · RHR ${v?.resting_hr ?? "--"} · HRV ${v?.hrv_status || "--"}`,
+        model_meta: { model_name: rep?.model_name || "unknown", is_degraded: false }
+      };
     }
-    function findVital(d) { return state.vitals.find((x) => x.date === d) || null; }
-    function findReport(d) { return state.reports.find((x) => x.date === d) || null; }
-    function findCtx(d) { return state.contexts.find((x) => x.date === d) || null; }
-    function findActs(d) { return state.activities.filter((x) => x.date === d); }
 
-    function calcCompare(metricKey, targetDate) {
-      const clean = getCleanVitals().slice().sort((a, b) => a.date.localeCompare(b.date));
-      const idx = clean.findIndex((v) => v.date === targetDate);
-      const cur = idx >= 0 ? clean[idx] : findVital(targetDate);
-      if (!cur) return { text: "暂无对比", cls: "", baseline: null, points: [] };
+    function renderAll() {
+      const rj = getActiveReportJson();
+      const rep = reports.find(r => r.date === selectedDate) || reports[0];
+      renderTodayFromJson(rj, rep);
+      renderChatView(rj);
+      renderArchiveView();
+      renderSettingsView();
+    }
 
-      const past = idx > 0 ? clean.slice(0, idx) : clean.filter((v) => v.date < targetDate);
-      const field = metricKey === "sleep" ? "sleep_score" : metricKey === "rhr" ? "resting_hr" : null;
-      const windowN = state.compareMode === "prev" ? 1 : state.compareMode === "d7" ? 7 : 14;
-      const slice = past.slice(-windowN);
+    /* ==================== 渲染 Tab 1: 今日 Bento ==================== */
+    function renderTodayFromJson(rj, rep) {
+      const lvl = ["green", "yellow", "red"].includes(rj.status_level) ? rj.status_level : "yellow";
+      document.documentElement.setAttribute("data-status", lvl);
 
-      const recentSeries = clean.filter((v) => v.date <= targetDate).slice(-14);
-      const points = recentSeries
-        .map((v) => ({
-          date: v.date,
-          val: metricKey === "sleep" ? v.sleep_score : metricKey === "rhr" ? v.resting_hr : (v.extra_metrics?.hrv_weekly_avg ?? v.extra_metrics?.hrv_last_night_avg ?? null),
-        }))
-        .filter((p) => p.val != null);
+      document.getElementById("statusLabel").textContent = rj.status_label || "状态已同步";
+      document.getElementById("heroHeadline").textContent = rj.headline || "--";
+      document.getElementById("heroSummary").textContent = rj.summary || "--";
 
-      if (!field || cur[field] == null) {
-        return { text: past.length ? "点击看趋势" : "基线建立中", cls: "", baseline: null, points };
+      const score = Math.max(0, Math.min(100, Number(rj.readiness_score) || 0));
+      document.getElementById("scoreNum").textContent = score || "--";
+      const circ = 207.3;
+      document.getElementById("scoreRing").style.strokeDashoffset = String(circ * (1 - score / 100));
+
+      const anchors = Array.isArray(rj.event_anchors) ? rj.event_anchors : [];
+      const aRow = document.getElementById("anchorsRow");
+      if (anchors.length) {
+        aRow.innerHTML = anchors.map(a => `<span class="anchor-pill">${esc(a)}</span>`).join("");
+        aRow.style.display = "flex";
+      } else {
+        aRow.style.display = "none";
       }
 
-      const validVals = slice.map((v) => v[field]).filter((x) => x != null);
-      if (!validVals.length) return { text: "首日基准", cls: "", baseline: null, points };
+      // 核心碰撞卡
+      document.getElementById("signalTitle").textContent = rj.key_signal?.title || "今日观察";
+      document.getElementById("signalDetail").textContent = rj.key_signal?.detail || rj.causal_insight || "--";
+      document.getElementById("signalEventTag").textContent = rj.key_signal?.related_event ? `关联：${rj.key_signal.related_event}` : "";
+      const modName = rj.model_meta?.model_name || rep?.model_name || "";
+      document.getElementById("updatedMeta").textContent = `${rj.date || selectedDate}${modName ? ` · ${modName}` : ""}`;
 
-      const avg = validVals.reduce((s, x) => s + x, 0) / validVals.length;
-      const diff = Math.round((cur[field] - avg) * 10) / 10;
-      const label = state.compareMode === "prev" ? "较前日" : state.compareMode === "d7" ? "较7日均" : "较14日均";
-      const sign = diff > 0 ? `+${diff}` : `${diff}`;
-      let cls = "";
-      if (metricKey === "sleep") cls = diff >= 3 ? "delta-up" : diff <= -4 ? "delta-down" : "";
-      if (metricKey === "rhr") cls = diff <= -1 ? "delta-up" : diff >= 2 ? "delta-down" : "";
+      // 生活化轻追问（仅展示今日 pending 的第 1 条）
+      const todayCtx = ctxByDate[physioDate(0)] || {};
+      const pendingItems = Array.isArray(todayCtx.prompt_items)
+        ? todayCtx.prompt_items.filter(it => it && it.status === "pending" && it.question)
+        : [];
+      const pBox = document.getElementById("promptBox");
+      if (pendingItems.length) {
+        const q = pendingItems[0];
+        document.getElementById("promptQ").textContent = `顺口确认：${q.question}`;
+        const opts = Array.isArray(q.options) ? q.options : [];
+        document.getElementById("promptOpts").innerHTML = [
+          ...opts.map(o => `<button class="btn btn-mini" onclick="answerPrompt('${esc(q.id)}', '${esc(o)}')">${esc(o)}</button>`),
+          `<button class="btn btn-mini" onclick="answerPromptCustom('${esc(q.id)}', '${esc(q.question)}')">自己写一句</button>`,
+          `<button class="btn btn-ghost btn-mini" onclick="answerPrompt('${esc(q.id)}', '__SKIP__', true)">跳过</button>`
+        ].join("");
+        pBox.style.display = "flex";
+      } else {
+        pBox.style.display = "none";
+      }
 
-      return { text: `${label} ${sign}`, cls, baseline: Math.round(avg * 10) / 10, points };
+      // 4 张定盘迷你卡
+      const m = rj.metrics || {};
+      document.getElementById("mHrvVal").textContent = m.hrv?.value ?? "--";
+      document.getElementById("mHrvUnit").textContent = m.hrv?.unit ?? "";
+      document.getElementById("mHrvDelta").textContent = m.hrv?.delta ?? "--";
+      document.getElementById("mHrvBase").textContent = m.hrv?.baseline ?? "--";
+
+      document.getElementById("mSleepVal").textContent = m.sleep?.value ?? "--";
+      document.getElementById("mSleepUnit").textContent = m.sleep?.unit ?? "";
+      document.getElementById("mSleepDelta").textContent = m.sleep?.delta ?? "--";
+      document.getElementById("mSleepBase").textContent = m.sleep?.baseline ?? "--";
+
+      document.getElementById("mRhrVal").textContent = m.rhr?.value ?? "--";
+      document.getElementById("mRhrDelta").textContent = m.rhr?.delta ?? "--";
+      document.getElementById("mRhrBase").textContent = m.rhr?.baseline ?? "--";
+
+      document.getElementById("mRecVal").textContent = m.recharge?.value ?? "--";
+      document.getElementById("mRecUnit").textContent = m.recharge?.unit ?? "";
+      document.getElementById("mRecDelta").textContent = m.recharge?.delta ?? "--";
+      document.getElementById("mRecBase").textContent = m.recharge?.baseline ?? "--";
+
+      // 行动卡
+      const acts = Array.isArray(rj.actions) ? rj.actions : [];
+      document.getElementById("actionList").innerHTML = acts.map(a => `
+        <div class="action-item">
+          <span class="action-tag ${a.type === "recover" ? "tag-recover" : "tag-train"}">${esc(a.label || (a.type === "recover" ? "今日恢复" : "今日训练"))}</span>
+          <div class="action-text">${esc(a.detail || "")}</div>
+        </div>
+      `).join("");
+
+      // 近 7 日 HRV 柱状图
+      const h7 = Array.isArray(rj.hrv_7d) && rj.hrv_7d.length ? rj.hrv_7d : [];
+      const vals = h7.map(x => Number(x.value)).filter(n => Number.isFinite(n) && n > 0);
+      const maxV = vals.length ? Math.max(...vals) : 100;
+      const minV = vals.length ? Math.min(...vals) * 0.7 : 0;
+      document.getElementById("hrvBarChart").innerHTML = h7.length
+        ? h7.map(x => {
+            const v = Number(x.value);
+            const pct = Number.isFinite(v) && v > 0 ? Math.max(14, Math.round(((v - minV) / (maxV - minV || 1)) * 100)) : 8;
+            return `<div class="bar-col">
+              <span class="bar-val">${Number.isFinite(v) && v > 0 ? Math.round(v) : "-"}</span>
+              <div class="bar-fill" style="height:${pct}%"></div>
+              <span class="bar-lbl">${esc((x.label || "").slice(-2))}</span>
+            </div>`;
+          }).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);padding:16px 0;">HRV 基线积累中</div>`;
+
+      // ACWR + 昨日运动
+      const ld = rj.load || {};
+      document.getElementById("loadRatio").textContent = ld.ratio != null ? ld.ratio : "--";
+      document.getElementById("loadLabel").textContent = ld.label || "基线积累中";
+      document.getElementById("loadSub").textContent = `急性 ${ld.acute ?? "--"} · 慢性 ${ld.chronic ?? "--"}${ld.training_readiness != null ? ` · 准备度 ${ld.training_readiness}` : ""}`;
+
+      const ya = rj.yesterday_activity;
+      document.getElementById("actName").textContent = ya ? ya.name : "近期暂无主动运动记录";
+      document.getElementById("actMeta").textContent = ya ? `${ya.is_earlier && ya.date ? `${ya.date.slice(5)} · ` : ""}${ya.meta}` : "手表记录运动后会自动同步";
     }
 
-    function renderTrendSvg(points, unit = "") {
-      if (!points.length) return `<div class="empty-tip">暂无足够数值绘制趋势</div>`;
-      const W = 520, H = 138, padL = 28, padR = 24, padT = 24, padB = 26;
-      const vals = points.map((p) => Number(p.val));
-      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-      let minV = Math.min(...vals), maxV = Math.max(...vals);
-      if (minV === maxV) { minV -= 5; maxV += 5; }
-      else { const span = maxV - minV; minV -= span * 0.18; maxV += span * 0.22; }
+    async function answerPrompt(itemId, answer, skip = false) {
+      try {
+        showToast(skip ? "已跳过" : "正在记录…");
+        await callBrain({ action: "answer_question", date: physioDate(0), item_id: itemId, answer, skip });
+        await loadAll(true);
+        showToast(skip ? "已收起" : "已记入今日上下文");
+      } catch (e) {
+        showToast(`保存失败：${e.message}`);
+      }
+    }
 
-      const xOf = (i) => points.length === 1 ? W / 2 : padL + (i / (points.length - 1)) * (W - padL - padR);
-      const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
-      const avgY = yOf(avg);
+    function answerPromptCustom(itemId, q) {
+      const txt = prompt(q, "");
+      if (txt && txt.trim()) answerPrompt(itemId, txt.trim(), false);
+    }
 
-      const poly = points.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.val).toFixed(1)}`).join(" ");
-      const dots = points.map((p, i) => {
-        const x = xOf(i), y = yOf(p.val);
+    /* ==================== 二级半屏抽屉 ==================== */
+    function openSheet(title, html) {
+      document.getElementById("sheetTitle").textContent = title;
+      document.getElementById("sheetBody").innerHTML = html;
+      document.getElementById("sheetMask").classList.add("open");
+    }
+    function closeSheet(e) {
+      if (!e || e.target === document.getElementById("sheetMask")) {
+        document.getElementById("sheetMask").classList.remove("open");
+      }
+    }
+
+    function buildTrendSvg(points, color) {
+      const valid = points.filter(p => Number.isFinite(p.v));
+      if (valid.length < 2) return `<div style="font-size:12.5px;color:var(--muted);padding:12px 0;">样本不足 2 天，继续佩戴自动生成折线。</div>`;
+      const min = Math.min(...valid.map(p => p.v));
+      const max = Math.max(...valid.map(p => p.v));
+      const span = max - min || 1;
+      const w = 340, h = 92, pad = 16;
+      const coords = valid.map((p, i) => {
+        const x = pad + (i / (valid.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((p.v - min) / span) * (h - pad * 2);
+        return { x, y, ...p };
+      });
+      const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.2" fill="${color}"/>`).join("");
+      const labels = coords.filter((_, i) => i === 0 || i === coords.length - 1 || i === Math.floor(coords.length / 2))
+        .map(c => `<text x="${c.x.toFixed(1)}" y="${h - 2}" fill="#848d9e" font-size="9.5" text-anchor="middle">${esc(c.d.slice(5))}</text>`).join("");
+      return `<svg class="trend-svg" viewBox="0 0 ${w} ${h}">
+        <polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>
+        ${dots}${labels}
+      </svg>`;
+    }
+
+    function openMetricSheet(kind) {
+      const rj = getActiveReportJson();
+      const v = vitalsByDate[selectedDate] || {};
+      const ex = v.extra_metrics || {};
+      const last14 = vitalsList.slice(-14);
+      let title = "", pts = [], color = "#10b981", detailHtml = "";
+
+      if (kind === "hrv") {
+        title = "HRV 趋势与明细";
+        color = "#a78bfa";
+        pts = last14.map(x => ({ d: x.date, v: Number(x.extra_metrics?.hrv_last_night_avg) }));
+        detailHtml = `
+          <div class="dim-card"><h4>当日状态</h4><p>夜间均值：${esc(rj.metrics?.hrv?.value)} ${esc(rj.metrics?.hrv?.unit)}（${esc(v.hrv_status || rj.metrics?.hrv?.sub || "--")}）<br>对比基线：${esc(rj.metrics?.hrv?.delta)} · ${esc(rj.metrics?.hrv?.baseline)}</p></div>
+          <div class="dim-card"><h4>夜间压力与呼吸</h4><p>睡眠压力：${ex.sleep_avg_stress ?? "--"} · 呼吸：${ex.sleep_avg_respiration ?? "--"} 次/分 · 血氧：${ex.sleep_avg_spo2 ?? "--"}%</p></div>`;
+      } else if (kind === "sleep") {
+        title = "睡眠结构与趋势";
+        color = "#10b981";
+        pts = last14.map(x => ({ d: x.date, v: Number(x.sleep_score) }));
+        const sm = rj.metrics?.sleep || {};
+        detailHtml = `
+          <div class="dim-card"><h4>作息与总时长</h4><p>总睡眠：${esc(sm.value)}（${esc(sm.unit)}）<br>入睡–起床：${esc(sm.start_local || "--")} ～ ${esc(sm.end_local || "--")}</p></div>
+          <div class="dim-card"><h4>深浅与 REM</h4><p>深睡 ${sm.deep_min ?? ex.sleep_deep_min ?? "--"}分 · REM ${sm.rem_min ?? ex.sleep_rem_min ?? "--"}分 · 浅睡 ${sm.light_min ?? ex.sleep_light_min ?? "--"}分 · 清醒 ${sm.awake_min ?? ex.sleep_awake_min ?? "--"}分</p></div>`;
+      } else if (kind === "rhr") {
+        title = "静息心率趋势";
+        color = "#38bdf8";
+        pts = last14.map(x => ({ d: x.date, v: Number(x.resting_hr) }));
+        detailHtml = `
+          <div class="dim-card"><h4>心率与压力</h4><p>静息心率：${esc(rj.metrics?.rhr?.value)} bpm（${esc(rj.metrics?.rhr?.delta)}）<br>全天最高：${ex.hr_max ?? "--"} · 最低：${ex.hr_min ?? "--"} · 均压力：${ex.stress_avg ?? "--"}</p></div>
+          <div class="dim-card"><h4>佩戴与步数</h4><p>佩戴覆盖度：${v.wear_coverage_pct ?? rj.wear_coverage_pct ?? "--"}% · 全天步数：${ex.steps ?? "--"}</p></div>`;
+      } else {
+        title = "夜间身体电量回充";
+        color = "#f59e0b";
+        pts = last14.map(x => {
+          const p = Number(x.extra_metrics?.body_battery_pre_bed);
+          const m = Number(x.extra_metrics?.body_battery_morning_peak ?? x.body_battery);
+          return { d: x.date, v: Number.isFinite(p) && Number.isFinite(m) ? Math.max(0, m - p) : NaN };
+        });
+        const rec = rj.metrics?.recharge || {};
+        detailHtml = `
+          <div class="dim-card"><h4>固定结算回充</h4><p>睡前 ${rec.pre_bed ?? "--"} → 晨起峰值 ${rec.morning_peak ?? "--"}（净充 ${esc(rec.value)}）<br>对比基线：${esc(rec.delta)} · ${esc(rec.baseline)}</p></div>`;
+      }
+
+      openSheet(title, `
+        <div style="font-size:12px;color:var(--muted);">近 14 天走势</div>
+        ${buildTrendSvg(pts, color)}
+        <div class="dim-grid">${detailHtml}</div>
+      `);
+    }
+
+    function openFullInsightSheet() {
+      const rj = getActiveReportJson();
+      const rep = reports.find(r => r.date === selectedDate) || reports[0];
+      const dims = rj.dimensions || {};
+      const choices = Array.isArray(rj.dynamic_choices) ? rj.dynamic_choices : [];
+      const diffHtml = rep?.update_diff
+        ? `<div class="dim-card" style="border-color:var(--accent);margin-bottom:12px;"><h4>本次重算变化</h4><p>${esc(rep.update_diff)}</p></div>`
+        : "";
+
+      const dimsHtml = [
+        ["训练", dims.training], ["饮食", dims.diet], ["日常节奏", dims.daily], ["今晚睡眠", dims.sleep]
+      ].filter(([, val]) => val).map(([k, val]) => `<div class="dim-card"><h4>${k}</h4><p>${esc(val)}</p></div>`).join("");
+
+      const choicesHtml = choices.map(c => `
+        <div class="choice-card">
+          <strong>${esc(c.title)}</strong>
+          <p>${esc(c.action)}</p>
+          ${c.cost ? `<div class="choice-cost">代价/回报：${esc(c.cost)}</div>` : ""}
+        </div>
+      `).join("");
+
+      openSheet(`${rj.date || selectedDate} 完整研判`, `
+        ${diffHtml}
+        <div class="dim-card" style="margin-bottom:12px;">
+          <h4>因果拆解</h4>
+          <p>${esc(rj.causal_insight || rj.summary || "")}</p>
+        </div>
+        ${dimsHtml ? `<div class="dim-grid">${dimsHtml}</div>` : ""}
+        ${choicesHtml ? `<div style="font-size:12.5px;font-weight:650;color:var(--muted);margin:14px 0 8px;">今天怎么选，明天的账怎么算</div>${choicesHtml}` : ""}
+      `);
+    }
+
+    /* ==================== 渲染 Tab 2: 对话 ==================== */
+    function renderChatView(rj) {
+      document.getElementById("mountedText").textContent = rj.mounted_summary || "已自动挂载最新手表数据";
+      const today = physioDate(0);
+      const tCtx = ctxByDate[today] || {};
+
+      // 5 档体感高亮
+      document.querySelectorAll(".feel-chip").forEach(b => {
+        b.classList.toggle("active", b.dataset.feel === (tCtx.subjective_feel || ""));
+      });
+
+      const chats = Array.isArray(tCtx.chat_entries) ? tCtx.chat_entries : [];
+      const stream = document.getElementById("chatStream");
+      if (!chats.length) {
+        stream.innerHTML = `
+          <div class="msg-row assistant">
+            <div class="bubble">你最新的睡眠、心率、HRV 和运动记录已经自动挂载好了，不用导出也不用重复报数。\n\n直接告诉我你今天的打算、哪里酸痛，或者问我“今天能不能练腿 / 怎么控量”。</div>
+            <div class="msg-meta">与 Telegram 双向互通</div>
+          </div>`;
+      } else {
+        stream.innerHTML = chats.map(c => `
+          <div class="msg-row ${c.role === "user" ? "user" : "assistant"}">
+            <div class="bubble">${esc(c.text)}</div>
+            <div class="msg-meta">${esc(c.ts || "")}${c.source === "telegram" ? " · TG" : ""}${c.model ? ` · ${esc(c.model)}` : ""}</div>
+          </div>
+        `).join("");
+        stream.scrollTop = stream.scrollHeight;
+      }
+    }
+
+    async function pickFeel(btn) {
+      const today = physioDate(0);
+      const val = btn.dataset.feel;
+      const cur = ctxByDate[today]?.subjective_feel || "";
+      const next = cur === val ? null : val;
+      try {
+        if (ctxByDate[today]) {
+          await sbFetch(`daily_context?date=eq.${today}`, { method: "PATCH", body: JSON.stringify({ subjective_feel: next, fact_source: "user_confirmed" }) });
+        } else {
+          await sbFetch("daily_context", { method: "POST", body: JSON.stringify({ date: today, source_status: "pending", subjective_feel: next, fact_source: "user_confirmed" }) });
+        }
+        await loadAll(true);
+        showToast(next ? `已记今日体感：${next}` : "已取消体感");
+      } catch (e) {
+        showToast(`保存失败：${e.message}`);
+      }
+    }
+
+    function onChatKey(e) {
+      if (e.key === "Enter" && !e.shiftKey && window.innerWidth >= 768) {
+        e.preventDefault(); sendChat();
+      }
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById("chatInput");
+      const btn = document.getElementById("chatSendBtn");
+      const text = inp.value.trim();
+      if (!text) return;
+
+      const stream = document.getElementById("chatStream");
+      stream.insertAdjacentHTML("beforeend", `
+        <div class="msg-row user"><div class="bubble">${esc(text)}</div><div class="msg-meta">发送中…</div></div>
+        <div class="msg-row assistant" id="typingRow"><div class="bubble" style="color:var(--muted);">结合你的手表数据思考中…</div></div>
+      `);
+      stream.scrollTop = stream.scrollHeight;
+      inp.value = "";
+      btn.disabled = true;
+
+      try {
+        await callBrain({ action: "chat", message: text, date: physioDate(0) });
+        await loadAll(true);
+      } catch (e) {
+        document.getElementById("typingRow")?.remove();
+        showToast(`发送失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ==================== 渲染 Tab 3: 档案 ==================== */
+    function renderArchiveView() {
+      const last14 = vitalsList.slice(-14);
+      document.getElementById("archiveDaysCount").textContent = `已记录 ${vitalsList.length} 天`;
+      const svg = document.getElementById("archiveTrendSvg");
+      if (last14.length >= 2) {
+        const w = 360, h = 100, pad = 16;
+        const drawLine = (vals, color) => {
+          const valid = vals.map((v, i) => ({ v, i })).filter(x => Number.isFinite(x.v));
+          if (valid.length < 2) return "";
+          const mn = Math.min(...valid.map(x => x.v)), mx = Math.max(...valid.map(x => x.v)), sp = mx - mn || 1;
+          const pts = valid.map(x => {
+            const px = pad + (x.i / (last14.length - 1)) * (w - pad * 2);
+            const py = h - pad - ((x.v - mn) / sp) * (h - pad * 2);
+            return `${px.toFixed(1)},${py.toFixed(1)}`;
+          }).join(" ");
+          return `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" points="${pts}"/>`;
+        };
+        svg.innerHTML =
+          drawLine(last14.map(x => Number(x.sleep_score)), "#10b981") +
+          drawLine(last14.map(x => Number(x.resting_hr)), "#38bdf8");
+      } else {
+        svg.innerHTML = `<text x="180" y="54" text-anchor="middle" fill="#848d9e" font-size="12">连续积累 2 天后自动绘制趋势</text>`;
+      }
+
+      const dates = Array.from(new Set([
+        ...reports.map(r => r.date),
+        ...vitalsList.map(v => v.date),
+        ...Object.keys(ctxByDate)
+      ])).sort().reverse().slice(0, 14);
+
+      document.getElementById("archiveList").innerHTML = dates.map(d => {
+        const v = vitalsByDate[d];
+        const c = ctxByDate[d];
+        const rep = reports.find(r => r.date === d);
+        const notes = Array.isArray(c?.note_entries) ? c.note_entries.map(n => n.text).filter(Boolean).join("；") : (c?.user_reply || "");
+        const insight = rep?.report_json?.archive_insight || rep?.report_json?.summary || "";
         return `
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--accent)" />
-          <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${p.val}${unit}</text>
-          <text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="var(--text-3)">${shortDate(p.date)}</text>
+          <article class="glass tl-card">
+            <div class="tl-top">
+              <span class="tl-date">${d} ${weekdayZh(d)}</span>
+              <div class="tl-badges">
+                ${v?.sleep_score != null ? `<span class="tl-pill">睡 ${v.sleep_score}</span>` : ""}
+                ${v?.resting_hr != null ? `<span class="tl-pill">RHR ${v.resting_hr}</span>` : ""}
+                ${c?.subjective_feel ? `<span class="tl-pill">${esc(c.subjective_feel)}</span>` : ""}
+              </div>
+            </div>
+            <div class="tl-body">
+              ${notes ? `<div><strong>你说：</strong>${esc(notes)}</div>` : ""}
+              ${insight ? `<div><strong>复盘：</strong>${esc(insight)}</div>` : `<div style="color:var(--muted);">暂无复盘摘要</div>`}
+            </div>
+          </article>
         `;
       }).join("");
-
-      return `
-        <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          ${points.length >= 2 ? `
-            <line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.2" />
-            <text x="${W - padR}" y="${(avgY - 5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-3)">均值 ${Math.round(avg * 10) / 10}${unit}</text>
-            <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="${poly}" />
-          ` : ""}
-          ${dots}
-        </svg>
-      `;
     }
 
-    function buildDetailChips(vital) {
-      if (!vital) return "";
-      const ex = vital.extra_metrics || {};
-      const chips = [];
-      if (ex.sleep_start && ex.sleep_end) {
-        chips.push(`入睡–起床 ${ex.sleep_start}–${ex.sleep_end}`);
-      } else if (ex.sleep_start) {
-        chips.push(`入睡 ${ex.sleep_start}`);
-      }
-      const sleepMin = ex.sleep_duration_min ?? (ex.sleep_duration_sec ? ex.sleep_duration_sec / 60 : null);
-      if (sleepMin != null) chips.push(`总睡眠 ${fmtDuration(sleepMin)}`);
-      if (ex.deep_sleep_min != null) chips.push(`深睡 ${fmtDuration(ex.deep_sleep_min)}`);
-      if (ex.rem_sleep_min != null) chips.push(`快动眼 ${fmtDuration(ex.rem_sleep_min)}`);
-      const preBb = ex.pre_bed_body_battery ?? ex.bb_bedtime;
-      const wakeBb = vital.body_battery ?? ex.wake_body_battery;
-      if (preBb != null && wakeBb != null) {
-        const gain = wakeBb - preBb;
-        chips.push(`睡前电量 ${preBb} → 睡醒电量 ${wakeBb}（一夜回充 ${gain >= 0 ? "+" : ""}${gain}）`);
-      } else if (wakeBb != null) {
-        chips.push(`睡醒电量 ${wakeBb}`);
-      }
-      if (vital.wear_coverage_pct != null) {
-        chips.push(`佩戴覆盖 ${Math.round(vital.wear_coverage_pct)}%`);
-      }
-      const acts = findActs(vital.date);
-      if (acts.length) {
-        chips.push(`主动运动 ${acts.map((a) => a.activity_name || a.activity_type).join(" / ")}`);
-      }
-      return chips.map((c) => `<span class="detail-chip">${esc(c)}</span>`).join("");
-    }
+    /* ==================== 渲染 Tab 4: 设置与系统体检 ==================== */
+    function renderSettingsView() {
+      const today = physioDate(0);
+      const isUnworn = Boolean(ctxByDate[today]?.unworn_mode);
+      const uBtn = document.getElementById("unwornBtn");
+      uBtn.textContent = isUnworn ? "已开启" : "已关闭";
+      uBtn.classList.toggle("btn-accent", isUnworn);
 
-    async function saveFeel(feel) {
-      const today = physioToday(0);
-      const cur = findCtx(today);
-      if (cur?.id) {
-        await sbReq(`/rest/v1/daily_context?id=eq.${cur.id}`, {
-          method: "PATCH",
-          body: { subjective_feel: feel, fact_source: "user_confirmed" },
-          prefer: "return=minimal",
-        });
+      const mBox = document.getElementById("memList");
+      if (!memories.length) {
+        mBox.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">暂无长期记忆，正常使用后会自动沉淀。</div>`;
       } else {
-        await sbReq(`/rest/v1/daily_context`, {
-          method: "POST",
-          body: { date: today, source_status: "pending", subjective_feel: feel, fact_source: "user_confirmed" },
-          prefer: "return=minimal",
-        });
+        mBox.innerHTML = memories.map(m => `
+          <div class="mem-item">
+            <div>
+              <div>${esc(m.description)}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(m.date || "长期")} · ${m.source_type === "user_confirmed" ? "你亲口确认" : "AI 提炼"}</div>
+            </div>
+            <button class="btn btn-mini btn-danger" onclick="deleteMemory(${m.id})">删除</button>
+          </div>
+        `).join("");
       }
-      await loadAll();
+    }
+
+    async function loadHealth(notify = false) {
+      const box = document.getElementById("healthBox");
+      try {
+        const h = await callBrain({ action: "health" });
+        const degText = h.is_degraded ? `<span style="color:var(--red);">（发生降级）</span>` : `<span style="color:var(--green);">（主力直跑）</span>`;
+        box.innerHTML = `
+          <div>• 运行引擎：<strong>${esc(h.model_name || "未知")}</strong> ${degText}</div>
+          <div>• 最新手表日期：${esc(h.latest_vital_date || "无")}（佩戴覆盖度 ${h.wear_coverage_pct ?? "--"}%）</div>
+          <div>• 最新报告日期：${esc(h.latest_report_date || "无")}</div>
+          <div>• 云端时区：${esc(h.timezone?.tz || "Asia/Bangkok")}</div>
+          <div>• Telegram 通道：${h.telegram_configured ? "已配置" : "未配置"}</div>
+        `;
+        if (notify) showToast("体检已刷新");
+      } catch (e) {
+        box.textContent = `体检拉取失败：${e.message}`;
+      }
     }
 
     async function toggleUnworn() {
-      const today = physioToday(0);
-      const cur = findCtx(today);
-      const nextVal = !(cur?.unworn_mode === true);
-      if (cur?.id) {
-        await sbReq(`/rest/v1/daily_context?id=eq.${cur.id}`, {
-          method: "PATCH",
-          body: { unworn_mode: nextVal, unworn_until: nextVal ? today : null },
-          prefer: "return=minimal",
-        });
-      } else {
-        await sbReq(`/rest/v1/daily_context`, {
-          method: "POST",
-          body: { date: today, source_status: "pending", unworn_mode: nextVal, unworn_until: nextVal ? today : null },
-          prefer: "return=minimal",
-        });
-      }
-      await loadAll();
-    }
-
-    async function answerPrompt(questionId, answer, skipped = false) {
-      const today = physioToday(0);
+      const today = physioDate(0);
+      const next = !ctxByDate[today]?.unworn_mode;
       try {
-        await callBrain({ action: "answer_question", date: today, question_id: questionId, answer, skipped });
-        state.customPromptOpenId = null;
-        await loadAll();
-      } catch (e) {
-        alert("保存失败：" + e.message);
-      }
-    }
-
-    async function sendChatMessage(targetDateOverride = null) {
-      const el = document.getElementById(targetDateOverride ? "histNoteInput" : "chatInput");
-      const text = (el ? el.value : state.draftText).trim();
-      if (!text || state.sendingChat) return;
-
-      const noteDate = targetDateOverride || physioToday(state.noteTargetOffset);
-      state.sendingChat = true;
-      state.chatError = "";
-      render();
-
-      try {
-        const cur = findCtx(noteDate);
-        const prevNotes = Array.isArray(cur?.note_entries) ? cur.note_entries : [];
-        const ts = new Date(Date.now() + BKK_OFFSET_MS).toISOString().slice(11, 16);
-        const nextNotes = [...prevNotes, { id: `n_${Date.now()}`, text, ts }];
-        const mergedReply = nextNotes.map((e) => e.text).join("\n");
-        if (cur?.id) {
-          await sbReq(`/rest/v1/daily_context?id=eq.${cur.id}`, {
-            method: "PATCH",
-            body: { note_entries: nextNotes, user_reply: mergedReply, fact_source: "user_confirmed" },
-            prefer: "return=minimal",
-          });
+        if (ctxByDate[today]) {
+          await sbFetch(`daily_context?date=eq.${today}`, { method: "PATCH", body: JSON.stringify({ unworn_mode: next }) });
         } else {
-          await sbReq(`/rest/v1/daily_context`, {
-            method: "POST",
-            body: { date: noteDate, source_status: "pending", note_entries: nextNotes, user_reply: mergedReply, fact_source: "user_confirmed" },
-            prefer: "return=minimal",
-          });
+          await sbFetch("daily_context", { method: "POST", body: JSON.stringify({ date: today, source_status: "pending", unworn_mode: next }) });
         }
-
-        await callBrain({ action: "chat", date: noteDate, message: text });
-        state.draftText = "";
-        await loadAll();
+        await loadAll(true);
+        showToast(next ? "已开启摘表模式" : "已关闭摘表模式");
       } catch (e) {
-        state.chatError = "回复失败：" + e.message;
-      } finally {
-        state.sendingChat = false;
-        render();
+        showToast(`切换失败：${e.message}`);
       }
     }
 
-    async function editNote(dateStr, noteId) {
-      const cur = findCtx(dateStr);
-      const entries = Array.isArray(cur?.note_entries) ? cur.note_entries : [];
-      const target = entries.find((e) => e.id === noteId);
-      if (!target) return;
-      const updated = prompt("修改这条记录：", target.text);
-      if (updated === null || !updated.trim()) return;
-      const next = entries.map((e) => (e.id === noteId ? { ...e, text: updated.trim() } : e));
-      await sbReq(`/rest/v1/daily_context?id=eq.${cur.id}`, {
-        method: "PATCH",
-        body: { note_entries: next, user_reply: next.map((e) => e.text).join("\n") },
-        prefer: "return=minimal",
-      });
-      await loadAll();
+    async function deleteMemory(id) {
+      await sbFetch(`ai_memories?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ active: false }) });
+      await loadAll(true);
+      showToast("已停用该条记忆");
     }
 
-    async function deleteNote(dateStr, noteId) {
-      if (!confirm("删除这条文字记录？")) return;
-      const cur = findCtx(dateStr);
-      const entries = Array.isArray(cur?.note_entries) ? cur.note_entries : [];
-      const next = entries.filter((e) => e.id !== noteId);
-      await sbReq(`/rest/v1/daily_context?id=eq.${cur.id}`, {
-        method: "PATCH",
-        body: { note_entries: next, user_reply: next.map((e) => e.text).join("\n") || null },
-        prefer: "return=minimal",
-      });
-      await loadAll();
+    async function testTelegram() {
+      try {
+        await callBrain({ action: "test_telegram" });
+        showToast("已发送测试消息到 Telegram");
+      } catch (e) {
+        showToast(`推送失败：${e.message}`);
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), vitals: vitalsList, reports, context: ctxByDate, activities, memories }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `fitness-backup-${physioDate(0)}.json`;
+      a.click();
+      showToast("已开始下载备份");
+    }
+
+    /* ==================== 导航与顶部操作 ==================== */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${tab}`).classList.add("active");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+
+      const titles = { today: "今日", chat: "对话", archive: "档案", settings: "设置" };
+      document.getElementById("topTitle").textContent = titles[tab];
+      document.getElementById("dateSelect").style.display = tab === "today" ? "inline-block" : "none";
+      document.getElementById("topActionBtn").textContent = tab === "chat" ? "更新报告" : "刷新";
+
+      if (tab === "settings") loadHealth(false);
+      if (tab === "chat") {
+        const s = document.getElementById("chatStream");
+        setTimeout(() => { s.scrollTop = s.scrollHeight; }, 30);
+      }
+    }
+
+    function onDateSelect() {
+      selectedDate = document.getElementById("dateSelect").value;
+      renderAll();
+    }
+
+    async function onTopAction() {
+      if (activeTab === "chat") {
+        await triggerRegenerate();
+      } else {
+        showToast("正在刷新…");
+        await loadAll(true);
+        showToast("已刷新");
+      }
     }
 
     async function triggerRegenerate() {
-      if (state.regenerating) return;
-      state.regenerating = true;
-      state.regenError = "";
-      render();
+      const btn1 = document.getElementById("topActionBtn");
+      const btn2 = document.getElementById("settingsRegenBtn");
+      btn1.disabled = true; if (btn2) btn2.disabled = true;
+      showToast("旗舰模型正在重算报告（约 15–35 秒）…");
       try {
-        await callBrain({ action: "regenerate", target_date: state.selectedDate });
-        await loadAll();
+        const res = await callBrain({ action: "regenerate", target_date: selectedDate || undefined, push_telegram: true });
+        await loadAll(true);
+        showToast(`报告已更新（${res.model}）`);
       } catch (e) {
-        state.regenError = "更新失败：" + e.message;
+        showToast(`重算失败：${e.message}`);
       } finally {
-        state.regenerating = false;
-        render();
+        btn1.disabled = false; if (btn2) btn2.disabled = false;
       }
     }
 
-    async function disableMemory(id) {
-      if (!confirm("停用这条长期记忆？（不会删除历史记录）")) return;
-      await sbReq(`/rest/v1/ai_memories?id=eq.${id}`, {
-        method: "PATCH",
-        body: { active: false },
-        prefer: "return=minimal",
-      });
-      await loadAll();
-    }
-
-    function startVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert("当前浏览器不支持网页语音转文字，可直接用 iPad 键盘自带麦克风听写。");
-        return;
-      }
-      const rec = new SR();
-      rec.lang = "zh-CN";
-      rec.onresult = (ev) => {
-        const txt = ev.results?.[0]?.[0]?.transcript || "";
-        const el = document.getElementById("chatInput");
-        if (el && txt) {
-          el.value = (el.value ? el.value + " " : "") + txt;
-          state.draftText = el.value;
-        }
-      };
-      rec.start();
-    }
-
-    function render() {
-      const app = document.getElementById("app");
-      const today = physioToday(0);
-      const latestDate = getLatestSettlementDate();
-      const selDate = state.selectedDate || latestDate;
-      const isHistory = selDate !== latestDate;
-
-      const vital = findVital(selDate);
-      const report = findReport(selDate);
-      const rj = report?.report_json || {};
-      const selCtx = findCtx(selDate);
-      const todayCtx = findCtx(today);
-
-      const allDates = Array.from(
-        new Set([...state.reports.map((r) => r.date), ...state.vitals.map((v) => v.date)])
-      ).sort((a, b) => b.localeCompare(a));
-
-      const sleepCmp = calcCompare("sleep", selDate);
-      const rhrCmp = calcCompare("rhr", selDate);
-      const hrvCmp = calcCompare("hrv", selDate);
-
-      const headline = rj.headline || (vital ? `${selDate} 状态已同步` : "等待最新手表数据同步");
-      const coachTake = rj.coach_take || (rj.causal_insight ? rj.causal_insight.split("。").slice(0, 2).join("。") + "。" : "");
-      const anchors = Array.isArray(rj.event_anchors) ? rj.event_anchors : [];
-
-      let trendHtml = "";
-      if (state.activeMetric) {
-        const map = {
-          sleep: { title: "睡眠分数走势", cmp: sleepCmp, unit: "" },
-          rhr: { title: "静息心率走势", cmp: rhrCmp, unit: "" },
-          hrv: { title: "HRV 数值走势", cmp: hrvCmp, unit: "" },
-        };
-        const curM = map[state.activeMetric];
-        trendHtml = `
-          <div class="trend-panel">
-            <div class="trend-head">
-              <strong>${curM.title}</strong>
-              <span>点击指标卡片可收起</span>
-            </div>
-            ${renderTrendSvg(curM.cmp.points, curM.unit)}
-            <div class="detail-chips">${buildDetailChips(vital) || '<span class="detail-chip">暂无更多明细</span>'}</div>
-          </div>
-        `;
-      }
-
-      const quoteParts = [];
-      if (selCtx?.subjective_feel) quoteParts.push(`体感：${selCtx.subjective_feel}`);
-      if (selCtx?.user_reply) quoteParts.push(selCtx.user_reply);
-      const quoteText = quoteParts.join(" · ");
-
-      const dims = rj.dimensions || {};
-      const choices = Array.isArray(rj.dynamic_choices) ? rj.dynamic_choices : [];
-
-      const promptItems = Array.isArray(todayCtx?.prompt_items) && todayCtx.prompt_items.length
-        ? todayCtx.prompt_items
-        : (todayCtx?.prompt_question
-            ? [{
-                id: "legacy_q",
-                topic: "日常确认",
-                question: todayCtx.prompt_question,
-                options: Array.isArray(todayCtx.prompt_options) ? todayCtx.prompt_options : [],
-                answer: todayCtx.prompt_answer || null,
-                skipped: false,
-              }]
-            : []);
-      const openPrompts = promptItems.filter((p) => !p.answer && !p.skipped);
-      const donePrompts = promptItems.filter((p) => Boolean(p.answer));
-
-      const noteDate = physioToday(state.noteTargetOffset);
-      const noteCtx = findCtx(noteDate);
-      const chatEntries = Array.isArray(noteCtx?.chat_entries) ? noteCtx.chat_entries : [];
-      const noteEntries = Array.isArray(noteCtx?.note_entries)
-        ? noteCtx.note_entries.filter((e) => e.kind !== "question_answer")
-        : [];
-
-      const timelineDates = Array.from(
-        new Set([
-          today,
-          ...state.contexts.map((c) => c.date),
-          ...state.vitals.map((v) => v.date),
-          ...state.reports.map((r) => r.date),
-        ])
-      ).sort((a, b) => b.localeCompare(a));
-
-      const visibleTimelineDates = state.archiveShowAll ? timelineDates : timelineDates.slice(0, 1);
-
-      app.innerHTML = `
-        <div class="topbar">
-          <div class="brand">
-            <h1>健身小助手</h1>
-            <span class="engine-badge"><span class="engine-dot"></span>Gemini AI 深度研判</span>
-          </div>
-          <div class="top-controls">
-            <select class="ctrl" id="dateSelect">
-              ${allDates.map((d) => `<option value="${d}" ${d === selDate ? "selected" : ""}>${d} ${weekdayZh(d)}${d === latestDate ? "（最新）" : ""}</option>`).join("")}
-            </select>
-            <button class="ctrl" id="themeBtn">${state.themeMode === "auto" ? "主题：自动" : state.themeMode === "dark" ? "主题：深色" : "主题：浅色"}</button>
-          </div>
-        </div>
-
-        ${isHistory ? `
-          <div class="history-bar">
-            <span>正在回看 <strong>${selDate}（${weekdayZh(selDate)}）</strong></span>
-            <button class="btn-ghost" id="backLatestBtn">回到最新</button>
-          </div>
-        ` : ""}
-
-        <!-- 卡片一 -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">${selDate} ${weekdayZh(selDate)} 结算状态</div>
-            <span class="meta-pill">${vital?.sleep_score == null ? "未佩戴或待同步" : `醒来结算 · ${shiftDate(selDate, 1).slice(5)}`}</span>
-          </div>
-          <h2 class="headline">${esc(headline)}</h2>
-          ${coachTake ? `<p class="coach-take">${esc(coachTake)}</p>` : ""}
-          ${anchors.length ? `<div class="anchors">${anchors.map((a) => `<span class="anchor-tag">${esc(a)}</span>`).join("")}</div>` : ""}
-
-          <div class="compare-row">
-            <span class="compare-label">点击指标查看走势与明细</span>
-            <div class="seg">
-              <button data-cmp="prev" class="${state.compareMode === "prev" ? "active" : ""}">较前日</button>
-              <button data-cmp="d7" class="${state.compareMode === "d7" ? "active" : ""}">近7天</button>
-              <button data-cmp="d14" class="${state.compareMode === "d14" ? "active" : ""}">近14天</button>
-            </div>
-          </div>
-
-          <div class="metrics-grid">
-            <button class="metric-box ${state.activeMetric === "sleep" ? "active" : ""}" data-metric="sleep">
-              <div class="metric-name">睡眠状态</div>
-              <div class="metric-val">${sleepGrade(vital?.sleep_score)}</div>
-              <div class="metric-sub">睡眠分数 ${vital?.sleep_score ?? "--"}</div>
-              <div class="metric-delta ${sleepCmp.cls}">${esc(sleepCmp.text)}</div>
-            </button>
-            <button class="metric-box ${state.activeMetric === "rhr" ? "active" : ""}" data-metric="rhr">
-              <div class="metric-name">夜间底盘</div>
-              <div class="metric-val">${rhrGrade(vital?.resting_hr, rhrCmp.baseline)}</div>
-              <div class="metric-sub">静息心率 ${vital?.resting_hr ?? "--"}</div>
-              <div class="metric-delta ${rhrCmp.cls}">${esc(rhrCmp.text)}</div>
-            </button>
-            <button class="metric-box ${state.activeMetric === "hrv" ? "active" : ""}" data-metric="hrv">
-              <div class="metric-name">恢复弹性</div>
-              <div class="metric-val">HRV ${hrvZh(vital?.hrv_status)}</div>
-              <div class="metric-sub">${vital?.extra_metrics?.hrv_last_night_avg ? `夜间均 ${vital.extra_metrics.hrv_last_night_avg} ms` : "自主神经状态"}</div>
-              <div class="metric-delta">${esc(hrvCmp.text)}</div>
-            </button>
-          </div>
-          ${trendHtml}
-        </div>
-
-        <!-- 卡片二 -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">${selDate} 洞察与选择</div>
-            ${report?.report_version ? `<span class="meta-pill">${esc(report.report_version.replace("updated_", "已更新 "))}</span>` : ""}
-          </div>
-
-          ${report?.update_diff ? `<div class="diff-box"><strong>本次更新变化：</strong>${esc(report.update_diff)}</div>` : ""}
-          ${quoteText ? `<div class="quote-box"><strong>${shortDate(selDate)}（${weekdayZh(selDate)}）你说过：</strong>${esc(quoteText)}</div>` : ""}
-
-          ${rj.causal_insight
-            ? `<div class="causal-text">${esc(rj.causal_insight)}</div>`
-            : `<div class="causal-text">${esc(report?.report_text || "暂无深度报告，可点击下方按钮立刻生成。")}</div>`
-          }
-
-          ${(dims.training || dims.diet || dims.daily || dims.sleep) ? `
-            <div class="dims-grid">
-              ${dims.training ? `<div class="dim-item"><div class="dim-label">训练</div><div class="dim-body">${esc(dims.training)}</div></div>` : ""}
-              ${dims.diet ? `<div class="dim-item"><div class="dim-label">饮食</div><div class="dim-body">${esc(dims.diet)}</div></div>` : ""}
-              ${dims.daily ? `<div class="dim-item"><div class="dim-label">日常活动</div><div class="dim-body">${esc(dims.daily)}</div></div>` : ""}
-              ${dims.sleep ? `<div class="dim-item"><div class="dim-label">睡眠</div><div class="dim-body">${esc(dims.sleep)}</div></div>` : ""}
-            </div>
-          ` : ""}
-
-          ${choices.length ? `
-            <div class="sub-heading">结合当下状态的可选方案</div>
-            <div class="choices-grid">
-              ${choices.map((c) => `
-                <div class="choice-card">
-                  <div class="choice-title">${esc(c.title)}</div>
-                  <div class="choice-action">${esc(c.action)}</div>
-                  ${c.cost ? `<div class="choice-cost">${esc(c.cost)}</div>` : ""}
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
-        </div>
-
-        ${!isHistory ? `
-          <!-- 卡片三 -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">今天 · ${today} ${weekdayZh(today)}</div>
-              <button class="toggle-btn ${todayCtx?.unworn_mode ? "on" : ""}" id="unwornBtn">
-                摘表休息：${todayCtx?.unworn_mode ? "开（跳过抓取）" : "关"}
-              </button>
-            </div>
-
-            ${(openPrompts.length || donePrompts.length) ? `
-              <div class="c3-block">
-                <div class="c3-label">
-                  <span>日常确认（点一下即存，不想答可跳过）</span>
-                  <span>${openPrompts.length ? `待确认 ${openPrompts.length} 条` : "已全部处理"}</span>
-                </div>
-                ${openPrompts.map((p) => `
-                  <div class="prompt-item">
-                    <span class="prompt-topic">${esc(p.topic || "日常确认")}</span>
-                    <div class="prompt-q">${esc(p.question)}</div>
-                    <div class="opt-row">
-                      ${(p.options || []).map((opt) => `<button class="opt-btn" data-qid="${esc(p.id)}" data-ans="${esc(opt)}">${esc(opt)}</button>`).join("")}
-                      <button class="opt-btn ghost" data-custom-open="${esc(p.id)}">自己写一句</button>
-                      <button class="opt-btn skip" data-skip-qid="${esc(p.id)}">跳过</button>
-                    </div>
-                    ${state.customPromptOpenId === p.id ? `
-                      <div class="custom-ans-row">
-                        <input type="text" class="custom-ans-input" id="customAnsInput_${esc(p.id)}" placeholder="直接说真实情况，比如：单纯玩手机晚了" />
-                        <button class="btn-primary" style="padding:6px 12px;font-size:12.5px;" data-custom-save="${esc(p.id)}">保存</button>
-                      </div>
-                    ` : ""}
-                  </div>
-                `).join("")}
-                ${donePrompts.length ? `
-                  <div class="answered-bar">
-                    ${donePrompts.map((p) => `<span class="answered-pill">已记 · ${esc(p.topic || "确认")}：${esc(p.answer)}</span>`).join("")}
-                  </div>
-                ` : ""}
-              </div>
-            ` : ""}
-
-            <div class="c3-block">
-              <div class="c3-label"><span>今日体感（点一下立刻记）</span></div>
-              <div class="feel-row">
-                ${FEEL_OPTIONS.map((f) => `
-                  <button class="feel-btn ${todayCtx?.subjective_feel === f ? "active" : ""}" data-feel="${f}">${f}</button>
-                `).join("")}
-              </div>
-            </div>
-
-            <div class="c3-block">
-              <div class="c3-label">
-                <span>随时记一句</span>
-                <div class="date-pills">
-                  <button class="date-pill ${state.noteTargetOffset === 0 ? "active" : ""}" data-noff="0">今天</button>
-                  <button class="date-pill ${state.noteTargetOffset === -1 ? "active" : ""}" data-noff="-1">昨天</button>
-                  <button class="date-pill ${state.noteTargetOffset === -2 ? "active" : ""}" data-noff="-2">前天</button>
-                </div>
-              </div>
-              <textarea id="chatInput" class="chat-input" placeholder="记下发生的事，或说说你的打算和想法——发送后会结合最近数据直接给你判断和注意点。">${esc(state.draftText)}</textarea>
-              <div class="input-actions">
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <button class="btn-ghost" id="voiceBtn">语音</button>
-                  <span class="status-hint">${state.sendingChat ? "正在结合数据思考..." : `归属 ${noteDate}`}</span>
-                </div>
-                <button class="btn-primary" id="sendChatBtn" ${state.sendingChat ? "disabled" : ""}>${state.sendingChat ? "发送中..." : "发送"}</button>
-              </div>
-              ${state.chatError ? `<div class="status-err">${esc(state.chatError)}</div>` : ""}
-
-              ${chatEntries.length ? `
-                <div class="chat-list">
-                  ${chatEntries.slice(-8).map((m) => `
-                    <div class="chat-msg ${m.role === "user" ? "user" : "assistant"}">
-                      <div>${esc(m.text)}</div>
-                      ${Array.isArray(m.watch_out) && m.watch_out.length ? `
-                        <ul class="watch-list">
-                          ${m.watch_out.map((w) => `<li>${esc(w)}</li>`).join("")}
-                        </ul>
-                      ` : ""}
-                      <div class="chat-ts">${esc(m.ts || "")}</div>
-                    </div>
-                  `).join("")}
-                </div>
-              ` : ""}
-
-              ${noteEntries.length ? `
-                <div class="note-list">
-                  ${noteEntries.map((n) => `
-                    <div class="note-row">
-                      <div>
-                        <div>${esc(n.text)}</div>
-                        <div class="status-hint">${noteDate} · ${esc(n.ts || "")}</div>
-                      </div>
-                      <div class="note-row-actions">
-                        <button class="mini-btn" data-edit-date="${noteDate}" data-edit-id="${esc(n.id)}">编辑</button>
-                        <button class="mini-btn del" data-del-date="${noteDate}" data-del-id="${esc(n.id)}">删除</button>
-                      </div>
-                    </div>
-                  `).join("")}
-                </div>
-              ` : ""}
-            </div>
-
-            <div class="c3-block">
-              <div class="regen-bar">
-                <div>
-                  <div style="font-size:13.5px;font-weight:600;">按最新记录更新上方报告</div>
-                  <div class="status-hint">不触发 Garmin 登录</div>
-                </div>
-                <button class="btn-primary" id="regenBtn" ${state.regenerating ? "disabled" : ""}>
-                  ${state.regenerating ? "更新中..." : "更新报告"}
-                </button>
-              </div>
-              ${state.regenError ? `<div class="status-err">${esc(state.regenError)}</div>` : ""}
-            </div>
-          </div>
-
-          <!-- 卡片四 -->
-          <div class="card">
-            <div class="card-head" style="margin-bottom:${state.archiveCollapsed ? "0" : "12px"};">
-              <div class="card-title">档案与记忆</div>
-              <button class="btn-ghost" id="toggleArchiveBtn">${state.archiveCollapsed ? "展开档案" : "收起"}</button>
-            </div>
-
-            ${!state.archiveCollapsed ? `
-              <div class="tab-row">
-                <div class="seg">
-                  <button data-atab="timeline" class="${state.archiveTab === "timeline" ? "active" : ""}">事件时间线</button>
-                  <button data-atab="memory" class="${state.archiveTab === "memory" ? "active" : ""}">长期了解的你 (${state.memories.length})</button>
-                </div>
-              </div>
-
-              ${state.archiveTab === "timeline" ? `
-                ${visibleTimelineDates.map((d) => {
-                  const v = findVital(d);
-                  const c = findCtx(d);
-                  const r = findReport(d);
-                  const rjson = r?.report_json || {};
-                  const ex = v?.extra_metrics || {};
-                  const sm = ex.sleep_duration_min ?? (ex.sleep_duration_sec ? ex.sleep_duration_sec / 60 : null);
-                  const sliceParts = [];
-                  if (v?.sleep_score != null) sliceParts.push(`睡眠 ${v.sleep_score}`);
-                  if (sm != null) sliceParts.push(fmtDuration(sm));
-                  if (ex.sleep_start && ex.sleep_end) sliceParts.push(`${ex.sleep_start}–${ex.sleep_end}`);
-                  if (v?.resting_hr != null) sliceParts.push(`心率 ${v.resting_hr}`);
-
-                  const aiText = rjson.archive_insight || (rjson.headline ? `${rjson.headline}。${rjson.coach_take || ""}` : "");
-
-                  return `
-                    <div class="archive-item">
-                      <div class="archive-date">
-                        <span>${d} ${weekdayZh(d)}</span>
-                        <span class="archive-rel">${relDayLabel(d)}</span>
-                      </div>
-                      ${c?.user_reply ? `<div class="archive-line"><strong>你的记录：</strong>${esc(c.user_reply)}</div>` : ""}
-                      ${sliceParts.length ? `<div class="archive-slice">手表切片：${sliceParts.join(" · ")}</div>` : ""}
-                      ${aiText ? `
-                        <div class="archive-ai">
-                          <strong>AI 理解与新角度</strong>
-                          ${esc(aiText)}
-                        </div>
-                      ` : ""}
-                    </div>
-                  `;
-                }).join("")}
-
-                ${timelineDates.length > 1 ? `
-                  <button class="more-btn" id="moreArchiveBtn">
-                    ${state.archiveShowAll ? "只看最近 1 天" : `展开更早记录（还有 ${timelineDates.length - 1} 天）`}
-                  </button>
-                ` : ""}
-              ` : `
-                ${state.memories.length ? state.memories.map((m) => `
-                  <div class="mem-item">
-                    <div>
-                      <span class="mem-tag">${esc(m.memory_type || "记忆")}</span>
-                      ${m.date ? `<span class="mem-tag">${esc(m.date)}</span>` : ""}
-                      <span>${esc(m.description)}</span>
-                    </div>
-                    <button class="mini-btn" data-mem-id="${m.id}">停用</button>
-                  </div>
-                `).join("") : `<div class="empty-tip">暂无长期记忆</div>`}
-              `}
-            ` : ""}
-          </div>
-        ` : `
-          <details class="hist-note">
-            <summary>补记 ${selDate} 这天的现实情况</summary>
-            <div style="margin-top:10px;">
-              <textarea id="histNoteInput" class="chat-input" placeholder="补充这天发生的运动、聚会或体感..."></textarea>
-              <div class="input-actions">
-                <span class="status-hint">将归档至 ${selDate}</span>
-                <button class="btn-primary" id="histSendBtn">保存</button>
-              </div>
-            </div>
-          </details>
-        `}
-      `;
-
-      bindEvents(selDate);
-    }
-
-    function bindEvents(selDate) {
-      document.getElementById("dateSelect")?.addEventListener("change", (e) => {
-        state.selectedDate = e.target.value;
-        state.activeMetric = null;
-        render();
-      });
-
-      document.getElementById("themeBtn")?.addEventListener("click", () => {
-        state.themeMode = state.themeMode === "auto" ? "light" : state.themeMode === "light" ? "dark" : "auto";
-        localStorage.setItem("fh_theme", state.themeMode);
-        applyTheme();
-        render();
-      });
-
-      document.getElementById("backLatestBtn")?.addEventListener("click", () => {
-        state.selectedDate = getLatestSettlementDate();
-        state.activeMetric = null;
-        render();
-      });
-
-      document.querySelectorAll("[data-cmp]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.compareMode = btn.dataset.cmp;
-          render();
-        });
-      });
-
-      document.querySelectorAll("[data-metric]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const m = btn.dataset.metric;
-          state.activeMetric = state.activeMetric === m ? null : m;
-          render();
-        });
-      });
-
-      document.getElementById("unwornBtn")?.addEventListener("click", toggleUnworn);
-
-      document.querySelectorAll("[data-qid]").forEach((btn) => {
-        btn.addEventListener("click", () => answerPrompt(btn.dataset.qid, btn.dataset.ans, false));
-      });
-
-      document.querySelectorAll("[data-skip-qid]").forEach((btn) => {
-        btn.addEventListener("click", () => answerPrompt(btn.dataset.skipQid, "", true));
-      });
-
-      document.querySelectorAll("[data-custom-open]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const qid = btn.dataset.customOpen;
-          state.customPromptOpenId = state.customPromptOpenId === qid ? null : qid;
-          render();
-          if (state.customPromptOpenId) {
-            document.getElementById(`customAnsInput_${qid}`)?.focus();
-          }
-        });
-      });
-
-      document.querySelectorAll("[data-custom-save]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const qid = btn.dataset.customSave;
-          const inp = document.getElementById(`customAnsInput_${qid}`);
-          const val = (inp ? inp.value : "").trim();
-          if (val) answerPrompt(qid, val, false);
-        });
-      });
-
-      document.querySelectorAll("[data-feel]").forEach((btn) => {
-        btn.addEventListener("click", () => saveFeel(btn.dataset.feel));
-      });
-
-      document.querySelectorAll("[data-noff]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.noteTargetOffset = Number(btn.dataset.noff);
-          render();
-        });
-      });
-
-      document.getElementById("chatInput")?.addEventListener("input", (e) => {
-        state.draftText = e.target.value;
-      });
-      document.getElementById("voiceBtn")?.addEventListener("click", startVoice);
-      document.getElementById("sendChatBtn")?.addEventListener("click", () => sendChatMessage());
-      document.getElementById("histSendBtn")?.addEventListener("click", () => sendChatMessage(selDate));
-      document.getElementById("regenBtn")?.addEventListener("click", triggerRegenerate);
-
-      document.querySelectorAll("[data-edit-id]").forEach((btn) => {
-        btn.addEventListener("click", () => editNote(btn.dataset.editDate, btn.dataset.editId));
-      });
-      document.querySelectorAll("[data-del-id]").forEach((btn) => {
-        btn.addEventListener("click", () => deleteNote(btn.dataset.delDate, btn.dataset.delId));
-      });
-
-      document.getElementById("toggleArchiveBtn")?.addEventListener("click", () => {
-        state.archiveCollapsed = !state.archiveCollapsed;
-        localStorage.setItem("fh_archive_collapsed", state.archiveCollapsed ? "1" : "0");
-        render();
-      });
-
-      document.querySelectorAll("[data-atab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.archiveTab = btn.dataset.atab;
-          render();
-        });
-      });
-
-      document.getElementById("moreArchiveBtn")?.addEventListener("click", () => {
-        state.archiveShowAll = !state.archiveShowAll;
-        render();
-      });
-
-      document.querySelectorAll("[data-mem-id]").forEach((btn) => {
-        btn.addEventListener("click", () => disableMemory(btn.dataset.memId));
-      });
-    }
-
-    loadAll().catch((e) => {
-      document.getElementById("app").innerHTML = `<div class="card"><div class="status-err">加载失败：${esc(e.message)}</div></div>`;
-    });
+    loadAll(false);
   </script>
 </body>
 </html>
