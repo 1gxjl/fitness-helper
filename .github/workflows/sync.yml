@@ -2,22 +2,18 @@ name: Sync Garmin to Supabase
 
 on:
   schedule:
-    # 对应泰国时间 08:00、09:00、10:00、11:00、13:00、15:00 自动巡检
-    # 已抓齐数据或用户开启【摘表休息】时直接秒退，不登录 Garmin
-    - cron: '0 1-4,6,8 * * *'
+    # UTC 01, 02, 04, 06, 08（泰国时间 08:00, 09:00, 11:00, 13:00, 15:00）
+    - cron: '0 1,2,4,6,8 * * *'
   workflow_dispatch:
     inputs:
-      skip_garmin:
-        description: '跳过 Garmin 登录，仅调云端大脑重算报告（防 429，默认勾选）'
+      run_garmin:
+        description: '勾选才会登录 Garmin（默认跳过防 429）'
         required: false
-        default: true
+        default: false
         type: boolean
 
-permissions:
-  contents: read
-
 concurrency:
-  group: garmin-sync-main
+  group: garmin-sync
   cancel-in-progress: false
 
 jobs:
@@ -25,26 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 拉取仓库代码
+      - name: 拉取代码
         uses: actions/checkout@v4
 
-      - name: 准备 Python 环境
+      - name: 准备 Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: 安装依赖并记录版本
-        run: |
-          pip install --upgrade pip
-          pip install garminconnect requests
-          pip freeze | grep -iE '^(garminconnect|requests|garth)==' || true
+      - name: 安装依赖
+        run: pip install "garminconnect>=0.2.25" "requests==2.32.3"
 
-      - name: 全量抓取佳明并触发云端大脑
+      - name: 运行全量抓取
         env:
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SKIP_GARMIN: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_garmin || false }}
+          RUN_GARMIN: ${{ github.event_name == 'schedule' && 'true' || inputs.run_garmin }}
+          FORCE_GARMIN: ${{ github.event_name == 'workflow_dispatch' && inputs.run_garmin }}
         run: python fetch_garmin.py
