@@ -2,43 +2,62 @@ name: Sync Garmin to Supabase
 
 on:
   schedule:
-    # UTC 01, 02, 04, 06, 08（泰国时间 08:00, 09:00, 11:00, 13:00, 15:00）
-    - cron: '0 1,2,4,6,8 * * *'
+    # 泰国时间 UTC+7：早间结算 08:15 / 09:30 / 11:00
+    - cron: '15 1 * * *'
+    - cron: '30 2 * * *'
+    - cron: '0 4 * * *'
+    # 泰国时间 UTC+7：白天日内实时探测 14:00 / 17:00 / 21:00
+    - cron: '0 7,10,14 * * *'
   workflow_dispatch:
     inputs:
-      run_garmin:
-        description: '勾选才会登录 Garmin（默认跳过防 429）'
-        required: false
-        default: false
-        type: boolean
-
-concurrency:
-  group: garmin-sync
-  cancel-in-progress: false
+      mode:
+        description: '抓取模式（默认 auto 自动判断）'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - backfill_30d
+          - daily_7d
+          - intraday
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
+
     steps:
-      - name: 拉取代码
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: 准备 Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: 安装依赖
-        run: pip install "garminconnect>=0.2.25" "requests==2.32.3"
+      - name: Install dependencies
+        run: pip install --no-cache-dir "garminconnect>=0.2.25,<0.3.0" "requests>=2.31.0"
 
-      - name: 运行全量抓取
+      - name: Run Garmin Rolling Sync
+        id: sync_step
         env:
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          RUN_GARMIN: ${{ github.event_name == 'schedule' && 'true' || inputs.run_garmin }}
-          FORCE_GARMIN: ${{ github.event_name == 'workflow_dispatch' && inputs.run_garmin }}
+          SYNC_MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: python fetch_garmin.py
+
+      - name: Trigger Brain API (Morning Briefing / Intraday Proactive Push)
+        if: steps.sync_step.outputs.trigger_action == 'regenerate' || steps.sync_step.outputs.trigger_action == 'intraday_pulse'
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          TRIGGER_ACTION: ${{ steps.sync_step.outputs.trigger_action }}
+        run: |
+          echo "Triggering brain-api action: $TRIGGER_ACTION"
+          curl -sS -X POST "${SUPABASE_URL}/functions/v1/brain-api" \
+            -H "Content-Type: application/json" \
+            -d "{\"action\":\"${TRIGGER_ACTION}\",\"push_telegram\":true}" \
+            --max-time 90
