@@ -21,6 +21,13 @@ on:
           - daily_7d
           - intraday
 
+permissions:
+  contents: read
+
+concurrency:
+  group: garmin-rolling-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -33,10 +40,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install --no-cache-dir "garminconnect>=0.2.25,<0.3.0" "requests>=2.31.0"
+        run: pip install --no-cache-dir --upgrade "garminconnect>=0.3.20,<0.4.0" "curl_cffi" "requests>=2.31.0"
 
       - name: Run Garmin Rolling Sync
         id: sync_step
