@@ -10,9 +10,15 @@ import requests
 import garminconnect
 from garminconnect import Garmin
 
+try:
+    from zoneinfo import ZoneInfo
+except Exception:
+    ZoneInfo = None
+
 USER_ID = "00000000-0000-0000-0000-000000000001"
 HTTP_TIMEOUT = 35
-DEFAULT_TZ_OFFSET_MIN = 420  # 默认 UTC+7，会优先读取 app_config 动态时区
+DEFAULT_TZ_IANA = "Asia/Bangkok"
+DEFAULT_TZ_OFFSET_MIN = 420
 
 EMAIL = os.environ["GARMIN_EMAIL"].strip()
 PASSWORD = os.environ["GARMIN_PASSWORD"].strip()
@@ -63,6 +69,10 @@ def round_num(val, digits=1):
     return round(val, digits) if isinstance(val, (int, float)) else None
 
 
+def int_num(val):
+    return round(val) if isinstance(val, (int, float)) else None
+
+
 def sec_to_min(val):
     return round(val / 60) if isinstance(val, (int, float)) else None
 
@@ -78,7 +88,7 @@ def sb_req(method, path, *, json_body=None, headers=None, allow_fail=False):
     if res.status_code not in (200, 201, 204):
         if allow_fail:
             return None
-        raise RuntimeError(f"Supabase {method} {path} HTTP {res.status_code}: {res.text[:260]}")
+        raise RuntimeError(f"Supabase {method} {path} HTTP {res.status_code}: {res.text[:320]}")
     return res
 
 
@@ -91,24 +101,36 @@ def safe_garmin(label, fn, *args, default=None):
         return {} if default is None else default
 
 
-# ==================== 1. 动态表结构探测（防字段漂移报错） ====================
+# ==================== 1. 动态表结构探测（强类型对齐 + 零静默吞错） ====================
 class SchemaHelper:
     def __init__(self):
         self.cols = {}
+        self.int_cols = {}
         self._load_openapi()
 
     def _load_openapi(self):
         res = sb_req("GET", "/rest/v1/", allow_fail=True)
-        if res is not None:
-            try:
-                spec = res.json()
-                defs = spec.get("definitions") or {}
-                for tbl, meta in defs.items():
-                    props = meta.get("properties")
-                    if isinstance(props, dict):
-                        self.cols[tbl] = set(props.keys())
-            except Exception:
-                pass
+        if res is None:
+            return
+        try:
+            spec = res.json()
+            defs = spec.get("definitions") or {}
+            for tbl, meta in defs.items():
+                props = meta.get("properties")
+                if not isinstance(props, dict):
+                    continue
+                self.cols[tbl] = set(props.keys())
+                self.int_cols[tbl] = {
+                    col
+                    for col, pmeta in props.items()
+                    if isinstance(pmeta, dict)
+                    and (
+                        pmeta.get("type") == "integer"
+                        or pmeta.get("format") in ("integer", "bigint", "smallint")
+                    )
+                }
+        except Exception:
+            pass
 
     def get_cols(self, table):
         if table in self.cols and self.cols[table]:
@@ -124,6 +146,11 @@ class SchemaHelper:
                 pass
         return set()
 
+    def _coerce(self, table, col, val):
+        if isinstance(val, float) and col in self.int_cols.get(table, set()):
+            return round(val)
+        return val
+
     def map_row(self, table, canonical, aliases=None):
         cols = self.get_cols(table)
         if not cols:
@@ -133,46 +160,53 @@ class SchemaHelper:
             if v is None:
                 continue
             if k in cols:
-                out[k] = v
+                out[k] = self._coerce(table, k, v)
             elif aliases and k in aliases:
                 for alt in aliases[k]:
                     if alt in cols and alt not in out:
-                        out[alt] = v
+                        out[alt] = self._coerce(table, alt, v)
                         break
         return out
 
-    def date_col(self, table):
-        cols = self.get_cols(table)
-        for c in ("physio_date", "date", "workout_date"):
-            if c in cols:
-                return c
-        return "physio_date"
-
-    def upsert_smart(self, table, rows, conflict_candidates):
+    def upsert_strict(self, table, rows, conflict_candidates):
         if not rows:
             return
+        # 统一批量对象键集合，杜绝 PostgREST PGRST102（All object keys must match）
+        all_keys = sorted(set().union(*(r.keys() for r in rows)))
+        norm_rows = [{k: r.get(k, None) for k in all_keys} for r in rows]
+
         cols = self.get_cols(table)
-        chosen = None
-        for cand in conflict_candidates:
-            parts = [p.strip() for p in cand.split(",")]
-            if not cols or all(p in cols for p in parts):
-                chosen = cand
-                break
-        if chosen:
-            res = sb_req(
+        valid_cands = [
+            cand
+            for cand in conflict_candidates
+            if not cols or all(p.strip() in cols for p in cand.split(","))
+        ]
+        if not valid_cands:
+            valid_cands = conflict_candidates
+
+        last_err = None
+        for cand in valid_cands:
+            res = requests.request(
                 "POST",
-                f"/rest/v1/{table}?on_conflict={chosen}",
-                json_body=rows,
+                f"{SUPABASE_URL}/rest/v1/{table}?on_conflict={cand}",
+                json=norm_rows,
                 headers=UPSERT_HEADERS,
-                allow_fail=True,
+                timeout=HTTP_TIMEOUT,
             )
-            if res is not None:
+            if res.status_code in (200, 201, 204):
                 return
-        sb_req("POST", f"/rest/v1/{table}", json_body=rows, headers=UPSERT_HEADERS, allow_fail=True)
+            err_msg = f"Supabase UPSERT {table} (on_conflict={cand}) HTTP {res.status_code}: {res.text[:320]}"
+            if "42P10" in res.text or "no unique or exclusion constraint" in res.text:
+                last_err = err_msg
+                continue
+            raise RuntimeError(err_msg)
+
+        raise RuntimeError(last_err or f"Supabase UPSERT {table} 失败：未匹配到有效唯一约束")
 
 
 # ==================== 2. 动态时区读取 ====================
-def get_local_tz(schema):
+def get_local_tz():
+    tz_iana = DEFAULT_TZ_IANA
     offset_min = DEFAULT_TZ_OFFSET_MIN
     res = sb_req("GET", "/rest/v1/app_config?limit=1", allow_fail=True)
     if res is not None:
@@ -180,13 +214,28 @@ def get_local_tz(schema):
             rows = res.json()
             if rows:
                 r = rows[0]
-                for key in ("tz_offset_min", "timezone_offset_min", "utc_offset_min"):
-                    if isinstance(r.get(key), (int, float)):
-                        offset_min = int(r[key])
+                for k in ("timezone_iana", "timezone"):
+                    if isinstance(r.get(k), str) and r.get(k).strip():
+                        tz_iana = r[k].strip()
+                        break
+                for k in ("tz_offset_min", "timezone_offset_min", "utc_offset_min"):
+                    if isinstance(r.get(k), (int, float)):
+                        offset_min = int(r[k])
                         break
         except Exception:
             pass
-    return datetime.timezone(datetime.timedelta(minutes=offset_min)), offset_min
+
+    if ZoneInfo is not None:
+        try:
+            tz = ZoneInfo(tz_iana)
+            now_off = datetime.datetime.now(tz).utcoffset()
+            if now_off is not None:
+                offset_min = int(now_off.total_seconds() // 60)
+            return tz, tz_iana, offset_min
+        except Exception:
+            pass
+
+    return datetime.timezone(datetime.timedelta(minutes=offset_min)), tz_iana, offset_min
 
 
 # ==================== 3. Garmin 0.3.x Token 持久化登录 ====================
@@ -329,7 +378,6 @@ def parse_intraday_points(target_date, tz, hr_data, stress_data, bb_data):
     def to_hhmm(ts_ms):
         return datetime.datetime.fromtimestamp(ts_ms / 1000, tz=tz).strftime("%H:%M")
 
-    # 心率 2 分钟级
     hr_map = {}
     for item in (safe_get(hr_data, "heartRateValues") or []):
         if isinstance(item, (list, tuple)) and len(item) >= 2:
@@ -341,7 +389,6 @@ def parse_intraday_points(target_date, tz, hr_data, stress_data, bb_data):
     hr_sorted = sorted(hr_map.items())
     hr_points = [[to_hhmm(ts), v] for ts, v in hr_sorted]
 
-    # 压力 3 分钟级
     st_map = {}
     for item in (safe_get(stress_data, "stressValuesArray") or []):
         if isinstance(item, (list, tuple)) and len(item) >= 2:
@@ -353,7 +400,6 @@ def parse_intraday_points(target_date, tz, hr_data, stress_data, bb_data):
     st_sorted = sorted(st_map.items())
     stress_points = [[to_hhmm(ts), v] for ts, v in st_sorted]
 
-    # 电量 3 分钟级
     bb_map = {}
     raw_bb = safe_get(stress_data, "bodyBatteryValuesArray") or []
     if not raw_bb and isinstance(bb_data, list):
@@ -374,8 +420,20 @@ def parse_intraday_points(target_date, tz, hr_data, stress_data, bb_data):
     return hr_sorted, st_sorted, bb_sorted, hr_points, stress_points, bb_points
 
 
+def find_bb_near_ms(bb_sorted, target_ms, max_window_min=45):
+    if not bb_sorted or not isinstance(target_ms, (int, float)):
+        return None
+    limit = max_window_min * 60000
+    before = [(abs(ts - target_ms), v) for ts, v in bb_sorted if target_ms - limit <= ts <= target_ms]
+    if before:
+        return min(before, key=lambda x: x[0])[1]
+    nearby = [(abs(ts - target_ms), v) for ts, v in bb_sorted if abs(ts - target_ms) <= limit]
+    if nearby:
+        return min(nearby, key=lambda x: x[0])[1]
+    return None
+
+
 def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, sleep_dto, is_today, now_local):
-    # 1. 佩戴覆盖度与白天缺块
     hr_hours = set(datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour for ts, _ in hr_sorted)
     expected_hours = max(1, now_local.hour + 1) if is_today else 24
     wear_coverage_pct = min(100, round(len(hr_hours) / expected_hours * 100))
@@ -410,7 +468,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
                         "after_2h_avg_stress": round(sum(after_sts) / len(after_sts), 1) if after_sts else None,
                     })
 
-    # 2. 前半夜 vs 后半夜压力分界 & 夜间最低心率时刻
     night_hrs = [(ts, v) for ts, v in hr_sorted if datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour < 8]
     night_min_hr, night_min_hr_time = None, None
     if night_hrs:
@@ -421,7 +478,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
     first_half_st = [v for ts, v in st_sorted if 0 <= datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour < 3]
     second_half_st = [v for ts, v in st_sorted if 3 <= datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour < 7]
 
-    # 3. 白天低活动静息底噪（09:00-21:00 心率最低 25% 区间中位数，用于睡觉摘表裁判）
     day_hrs = [v for ts, v in hr_sorted if 9 <= datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour <= 21]
     day_sts = [v for ts, v in st_sorted if 9 <= datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour <= 21]
     daytime_rest_hr_median = None
@@ -431,7 +487,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
         daytime_rest_hr_median = round(statistics.median(low_slice), 1)
     daytime_stress_median = round(statistics.median(day_sts), 1) if len(day_sts) >= 6 else None
 
-    # 4. 自动判定 4 种佩戴模式
     has_sleep = bool(safe_get(sleep_dto, "sleepTimeSeconds"))
     if len(hr_sorted) < 20 and not has_sleep:
         wear_mode = "all_unworn"
@@ -442,7 +497,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
     else:
         wear_mode = "full"
 
-    # 5. 盘中实时负荷探针（供 14:00 / 17:00 / 21:00 主动推送判定）
     active_load_now = {"is_elevated_now": False}
     if is_today and hr_sorted:
         latest_ts = hr_sorted[-1][0]
@@ -503,8 +557,8 @@ def build_hourly_slices(schema, target_date, tz, hr_sorted, st_sorted, bb_sorted
     for ts, v in bb_sorted:
         bb_b[datetime.datetime.fromtimestamp(ts / 1000, tz=tz).hour].append(v)
 
-    date_str = target_date.isoformat()
-    d_col = schema.date_col("timeline_slices")
+    slice_str = target_date.isoformat()
+    prev_str = (target_date - datetime.timedelta(days=1)).isoformat()
     rows = []
     for h in range(24):
         hrs, sts, bbs = hr_b[h], st_b[h], bb_b[h]
@@ -512,31 +566,32 @@ def build_hourly_slices(schema, target_date, tz, hr_sorted, st_sorted, bb_sorted
             continue
         canonical = {
             "user_id": USER_ID,
-            d_col: date_str,
+            "slice_date": slice_str,
+            "physio_date": prev_str if h < 4 else slice_str,
             "hour": h,
-            "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
-            "max_hr": max(hrs) if hrs else None,
-            "min_hr": min(hrs) if hrs else None,
-            "avg_stress": round(sum(sts) / len(sts)) if sts else None,
-            "max_stress": max(sts) if sts else None,
+            "hr_avg": round(sum(hrs) / len(hrs)) if hrs else None,
+            "hr_max": max(hrs) if hrs else None,
+            "hr_min": min(hrs) if hrs else None,
+            "hr_samples": len(hrs),
+            "stress_avg": round(sum(sts) / len(sts)) if sts else None,
+            "stress_max": max(sts) if sts else None,
             "bb_start": bbs[0] if bbs else None,
             "bb_end": bbs[-1] if bbs else None,
             "bb_delta": (bbs[-1] - bbs[0]) if len(bbs) >= 2 else None,
-            "hr_samples": len(hrs),
         }
         aliases = {
-            "avg_hr": ["hr_avg"],
-            "max_hr": ["hr_max"],
-            "min_hr": ["hr_min"],
-            "avg_stress": ["stress_avg"],
-            "max_stress": ["stress_max"],
+            "hr_avg": ["avg_hr"],
+            "hr_max": ["max_hr"],
+            "hr_min": ["min_hr"],
+            "stress_avg": ["avg_stress"],
+            "stress_max": ["max_stress"],
             "hr_samples": ["sample_count", "samples"],
         }
         rows.append(schema.map_row("timeline_slices", canonical, aliases))
     return rows
 
 
-# ==================== 5. 单日专业全量抓取 ====================
+# ==================== 5. 单日全量抓取与跨日生理结算 ====================
 def extract_readiness(raw_rd):
     item = raw_rd[0] if isinstance(raw_rd, list) and raw_rd else (raw_rd if isinstance(raw_rd, dict) else {})
     if not isinstance(item, dict):
@@ -580,10 +635,22 @@ def extract_training_status(raw_ts):
     return load_focus, acute, chronic, acwr, vo2
 
 
-def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=False):
+def sync_calendar_day(
+    client,
+    schema,
+    target_date,
+    tz,
+    tz_iana,
+    now_local,
+    *,
+    light_intraday=False,
+    prev_cache=None,
+    write_physio=True,
+):
     date_str = target_date.isoformat()
     is_today = (target_date == now_local.date())
-    log(f"  -> 抓取 {date_str} ({'日内轻量' if light_intraday else '全量专业'})...")
+    tag = "日内轻量" if light_intraday else ("基线缓存" if not write_physio else "全量结算")
+    log(f"  -> 抓取 {date_str} ({tag})...")
 
     stats = safe_garmin(f"stats({date_str})", client.get_stats, date_str)
     hr_data = safe_garmin(f"hr({date_str})", client.get_heart_rates, date_str)
@@ -594,7 +661,7 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
     hrv_data = {}
     readiness_raw = {}
     ts_raw = {}
-    if not light_intraday:
+    if not light_intraday and write_physio:
         sleep_data = safe_garmin(f"sleep({date_str})", client.get_sleep_data, date_str)
         hrv_data = safe_garmin(f"hrv({date_str})", client.get_hrv_data, date_str)
         readiness_raw = safe_garmin(f"readiness({date_str})", client.get_training_readiness, date_str)
@@ -608,8 +675,9 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
         target_date, tz, hr_sorted, st_sorted, bb_sorted, dto, is_today, now_local
     )
 
-    # 1. 写入高频日内曲线表 intraday_series
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    # 1. 写入高频日内曲线表 intraday_series（按日历日）
     sb_req(
         "POST",
         "/rest/v1/intraday_series?on_conflict=user_id,physio_date",
@@ -626,19 +694,47 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
         headers=UPSERT_HEADERS,
     )
 
-    # 2. 兼容写入 timeline_slices
+    # 2. 写入 24 小时切片表 timeline_slices（严格校验，零静默失败）
     slice_rows = build_hourly_slices(schema, target_date, tz, hr_sorted, st_sorted, bb_sorted)
     if slice_rows:
-        d_col = schema.date_col("timeline_slices")
-        schema.upsert_smart("timeline_slices", slice_rows, [f"user_id,{d_col},hour", f"{d_col},hour"])
+        schema.upsert_strict(
+            "timeline_slices",
+            slice_rows,
+            ["user_id,slice_date,hour", "slice_date,hour", "user_id,physio_date,hour"],
+        )
 
-    # 3. 全量模式写入 daily_physiology（日内轻量模式不覆盖今早睡眠结算）
+    day_cache = {
+        "date": target_date,
+        "stats": stats,
+        "bb_sorted": bb_sorted,
+        "hr_count": len(hr_sorted),
+        "wear_pct": wear_pct,
+        "features": features,
+    }
+
     sleep_score = safe_get(dto, "sleepScores", "overall", "value")
-    if not light_intraday:
+    physio_written = False
+
+    # 3. 写入 daily_physiology（标准口径：physio_date = 前一天结算日，wake_date = 当天醒来日）
+    if not light_intraday and write_physio:
+        physio_date = target_date - datetime.timedelta(days=1)
+        physio_str = physio_date.isoformat()
+        wake_str = date_str
+
+        prev_stats = (prev_cache or {}).get("stats") or {}
+        prev_bb = (prev_cache or {}).get("bb_sorted") or []
+        prev_hr_cnt = (prev_cache or {}).get("hr_count") or 0
+        prev_wear_pct = (prev_cache or {}).get("wear_pct") if prev_cache is not None else wear_pct
+        prev_features = (prev_cache or {}).get("features") or {}
+        prev_gaps = prev_features.get("day_gaps") or []
+
         rd_score, recovery_hours, rd_factors = extract_readiness(readiness_raw)
         load_focus, acute, chronic, acwr, vo2 = extract_training_status(ts_raw)
         hrv_summary = safe_get(hrv_data, "hrvSummary") or {}
         hrv_avg = hrv_summary.get("lastNightAvg") or safe_get(sleep_data, "avgOvernightHrv")
+
+        sleep_start_gmt = dto.get("sleepStartTimestampGMT")
+        sleep_end_gmt = dto.get("sleepEndTimestampGMT")
 
         def sleep_ts_to_iso(gmt_ms, local_ms):
             if isinstance(gmt_ms, (int, float)):
@@ -647,77 +743,146 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
                 return datetime.datetime.fromtimestamp(local_ms / 1000, tz=datetime.timezone.utc).replace(tzinfo=tz).isoformat()
             return None
 
-        d_col = schema.date_col("daily_physiology")
-        extra = {
-            "sleep_avg_respiration": round_num(dto.get("averageRespirationValue")),
-            "sleep_avg_spo2": round_num(dto.get("averageSpO2Value")),
-            "sleep_avg_stress": round_num(dto.get("avgSleepStress")),
-            "nap_min": sec_to_min(dto.get("napTimeSeconds")),
-            "skin_temp_dev_c": round_num(sleep_data.get("avgSkinTempDeviationC"), 2),
-            "hrv_weekly_avg": round_num(hrv_summary.get("weeklyAvg")),
-            "hrv_baseline": hrv_summary.get("baseline"),
-            "bb_lowest": stats.get("bodyBatteryLowestValue"),
-            "bb_recent": stats.get("bodyBatteryMostRecentValue"),
-            "active_kcal": stats.get("activeKilocalories"),
-            "steps": stats.get("totalSteps"),
-            "stress_avg": stats.get("averageStressLevel"),
-            "acute_load": round_num(acute),
-            "chronic_load": round_num(chronic),
-            "acwr": round_num(acwr, 2),
-            "vo2_max": round_num(vo2),
-            "features_summary": features,
-        }
-        extra = {k: v for k, v in extra.items() if v is not None}
+        combined_bb = sorted(prev_bb + bb_sorted, key=lambda x: x[0])
+        bb_pre_bed = find_bb_near_ms(combined_bb, sleep_start_gmt)
+        if bb_pre_bed is None:
+            bb_pre_bed = prev_bb[-1][1] if prev_bb else prev_stats.get("bodyBatteryMostRecentValue")
 
-        canonical = {
-            "user_id": USER_ID,
-            d_col: date_str,
-            "sleep_score": sleep_score,
-            "sleep_total_min": sec_to_min(dto.get("sleepTimeSeconds")),
-            "sleep_deep_min": sec_to_min(dto.get("deepSleepSeconds")),
-            "sleep_light_min": sec_to_min(dto.get("lightSleepSeconds")),
-            "sleep_rem_min": sec_to_min(dto.get("remSleepSeconds")),
-            "sleep_awake_min": sec_to_min(dto.get("awakeSleepSeconds")),
-            "sleep_start_at": sleep_ts_to_iso(dto.get("sleepStartTimestampGMT"), dto.get("sleepStartTimestampLocal")),
-            "sleep_end_at": sleep_ts_to_iso(dto.get("sleepEndTimestampGMT"), dto.get("sleepEndTimestampLocal")),
-            "resting_hr": stats.get("restingHeartRate"),
-            "hrv_avg": round_num(hrv_avg),
-            "hrv_status": hrv_summary.get("status"),
-            "bb_morning_peak": stats.get("bodyBatteryHighestValue") or stats.get("bodyBatteryMostRecentValue"),
-            "bb_lowest": stats.get("bodyBatteryLowestValue"),
-            "steps": stats.get("totalSteps"),
-            "stress_avg": stats.get("averageStressLevel"),
-            "training_readiness": rd_score,
-            "acwr": round_num(acwr, 2),
-            "vo2_max": round_num(vo2),
-            "wear_coverage_pct": wear_pct,
-            "recovery_hours": recovery_hours,
-            "load_focus": load_focus,
-            "readiness_factors": rd_factors,
-            "wear_mode": wear_mode,
-            "raw_extra": extra,
-            "updated_at": now_iso,
-        }
-        aliases = {
-            "sleep_total_min": ["sleep_duration_min"],
-            "resting_hr": ["rhr"],
-            "hrv_avg": ["hrv_night_avg", "hrv_last_night_avg"],
-            "bb_morning_peak": ["morning_bb", "body_battery_peak", "body_battery"],
-            "raw_extra": ["extra_metrics"],
-        }
-        mapped = schema.map_row("daily_physiology", canonical, aliases)
-        schema.upsert_smart("daily_physiology", [mapped], [f"user_id,{d_col}", d_col])
+        bb_morning_peak = stats.get("bodyBatteryHighestValue") or stats.get("bodyBatteryMostRecentValue")
+        resting_hr = stats.get("restingHeartRate") if stats.get("restingHeartRate") is not None else prev_stats.get("restingHeartRate")
+
+        has_sleep = bool(safe_get(dto, "sleepTimeSeconds")) or sleep_score is not None
+        if prev_hr_cnt < 20 and not has_sleep:
+            settle_wear_mode = "all_unworn"
+        elif not has_sleep and prev_hr_cnt >= 20:
+            settle_wear_mode = "sleep_unworn"
+        elif prev_gaps:
+            settle_wear_mode = "day_gap"
+        else:
+            settle_wear_mode = "full"
+
+        if has_sleep and prev_wear_pct >= 70:
+            data_origin = "garmin_full"
+        elif has_sleep or prev_hr_cnt >= 20 or resting_hr is not None:
+            data_origin = "garmin_partial"
+        else:
+            data_origin = "unworn"
+
+        has_any_signal = any([
+            has_sleep,
+            resting_hr is not None,
+            prev_hr_cnt >= 5,
+            (prev_stats.get("totalSteps") or 0) > 0,
+            bb_morning_peak is not None,
+        ])
+
+        if has_any_signal or is_today:
+            extra = {
+                "skin_temp_dev_c": round_num(sleep_data.get("avgSkinTempDeviationC"), 2),
+                "hrv_baseline": hrv_summary.get("baseline"),
+                "bb_lowest": stats.get("bodyBatteryLowestValue"),
+                "bb_recent": stats.get("bodyBatteryMostRecentValue"),
+                "acwr": round_num(acwr, 2),
+                "day_features": prev_features,
+                "wake_features": features,
+            }
+            extra = {k: v for k, v in extra.items() if v is not None}
+
+            canonical = {
+                "user_id": USER_ID,
+                "physio_date": physio_str,
+                "wake_date": wake_str,
+                "timezone_iana": tz_iana,
+                "sleep_start_at": sleep_ts_to_iso(sleep_start_gmt, dto.get("sleepStartTimestampLocal")),
+                "sleep_end_at": sleep_ts_to_iso(sleep_end_gmt, dto.get("sleepEndTimestampLocal")),
+                "sleep_score": int_num(sleep_score),
+                "sleep_total_min": sec_to_min(dto.get("sleepTimeSeconds")),
+                "sleep_deep_min": sec_to_min(dto.get("deepSleepSeconds")),
+                "sleep_light_min": sec_to_min(dto.get("lightSleepSeconds")),
+                "sleep_rem_min": sec_to_min(dto.get("remSleepSeconds")),
+                "sleep_awake_min": sec_to_min(dto.get("awakeSleepSeconds")),
+                "sleep_nap_min": sec_to_min(dto.get("napTimeSeconds")),
+                "sleep_avg_stress": round_num(dto.get("avgSleepStress")),
+                "sleep_avg_resp": round_num(dto.get("averageRespirationValue")),
+                "sleep_avg_spo2": round_num(dto.get("averageSpO2Value")),
+                "resting_hr": int_num(resting_hr),
+                "hrv_night_avg": round_num(hrv_avg),
+                "hrv_weekly_avg": round_num(hrv_summary.get("weeklyAvg")),
+                "hrv_status": hrv_summary.get("status"),
+                "hrv_baseline_low": round_num(safe_get(hrv_summary, "baseline", "balancedLow")),
+                "hrv_baseline_high": round_num(safe_get(hrv_summary, "baseline", "balancedUpper")),
+                "bb_pre_bed": int_num(bb_pre_bed),
+                "bb_morning_peak": int_num(bb_morning_peak),
+                "bb_charged": int_num(stats.get("bodyBatteryChargedValue")),
+                "bb_drained": int_num(prev_stats.get("bodyBatteryDrainedValue")),
+                "steps_total": int_num(prev_stats.get("totalSteps")),
+                "distance_m": int_num(prev_stats.get("totalDistanceMeters")),
+                "active_kcal": int_num(prev_stats.get("activeKilocalories")),
+                "moderate_min": int_num(prev_stats.get("moderateIntensityMinutes")),
+                "vigorous_min": int_num(prev_stats.get("vigorousIntensityMinutes")),
+                "stress_day_avg": int_num(prev_stats.get("averageStressLevel")),
+                "stress_day_max": int_num(prev_stats.get("maxStressLevel")),
+                "hr_day_min": int_num(prev_stats.get("minHeartRate")),
+                "hr_day_max": int_num(prev_stats.get("maxHeartRate")),
+                "training_readiness": int_num(rd_score),
+                "acute_load": round_num(acute),
+                "chronic_load": round_num(chronic),
+                "acwr": round_num(acwr, 2),
+                "vo2_max": round_num(vo2),
+                "wear_coverage_pct": int_num(prev_wear_pct),
+                "data_origin": data_origin,
+                "recovery_hours": recovery_hours,
+                "load_focus": load_focus,
+                "readiness_factors": rd_factors,
+                "wear_mode": settle_wear_mode,
+                "raw_extra": extra,
+                "updated_at": now_iso,
+            }
+            aliases = {
+                "sleep_total_min": ["sleep_duration_min"],
+                "sleep_nap_min": ["nap_min"],
+                "resting_hr": ["rhr"],
+                "hrv_night_avg": ["hrv_avg", "hrv_last_night_avg"],
+                "steps_total": ["steps"],
+                "stress_day_avg": ["stress_avg"],
+                "raw_extra": ["extra_metrics"],
+            }
+            mapped = schema.map_row("daily_physiology", canonical, aliases)
+            schema.upsert_strict("daily_physiology", [mapped], ["user_id,physio_date", "physio_date"])
+            physio_written = True
 
     return {
         "date": date_str,
         "sleep_score": sleep_score,
         "wear_mode": wear_mode,
         "active_load_now": features.get("active_load_now", {}),
+        "cache": day_cache,
+        "physio_written": physio_written,
     }
 
 
 # ==================== 6. 主动运动全明细抓取 ====================
-def sync_workouts(client, schema, start_date, end_date):
+def _parse_workout_dt(gmt_str, local_str, tz):
+    for raw, is_gmt in ((gmt_str, True), (local_str, False)):
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        s = raw.strip().replace(" ", "T")
+        try:
+            dt = datetime.datetime.fromisoformat(s)
+            if dt.tzinfo is None:
+                if is_gmt:
+                    dt = dt.replace(tzinfo=datetime.timezone.utc).astimezone(tz)
+                else:
+                    dt = dt.replace(tzinfo=tz)
+            else:
+                dt = dt.astimezone(tz)
+            return dt
+        except Exception:
+            continue
+    return None
+
+
+def sync_workouts(client, schema, start_date, end_date, tz):
     acts = safe_garmin(
         f"activities({start_date}~{end_date})",
         client.get_activities_by_date,
@@ -728,56 +893,84 @@ def sync_workouts(client, schema, start_date, end_date):
     if not isinstance(acts, list) or not acts:
         return 0
 
-    d_col = schema.date_col("workouts")
     rows = []
     for a in acts:
         if not isinstance(a, dict):
             continue
-        act_id = str(a.get("activityId") or "")
-        start_local = str(a.get("startTimeLocal") or "")
-        act_date = start_local[:10] if len(start_local) >= 10 else end_date.isoformat()
+        act_id = str(a.get("activityId") or "").strip()
+        if not act_id:
+            continue
+
+        start_dt = _parse_workout_dt(a.get("startTimeGMT"), a.get("startTimeLocal"), tz)
         dur_sec = a.get("duration")
+        end_dt = (
+            start_dt + datetime.timedelta(seconds=float(dur_sec))
+            if (start_dt is not None and isinstance(dur_sec, (int, float)))
+            else None
+        )
+
+        if start_dt is not None:
+            p_date = start_dt.date() - datetime.timedelta(days=1) if start_dt.hour < 4 else start_dt.date()
+            physio_str = p_date.isoformat()
+        else:
+            start_local = str(a.get("startTimeLocal") or "")
+            physio_str = start_local[:10] if len(start_local) >= 10 else end_date.isoformat()
+
         dist_m = a.get("distance")
+        avg_speed = a.get("averageSpeed")
+        avg_pace = round(1000 / avg_speed) if isinstance(avg_speed, (int, float)) and avg_speed > 0 else None
 
         hr_zones = {
             f"z{z}": round(a.get(f"hrTimeInZone_{z}", 0))
             for z in range(1, 6)
             if isinstance(a.get(f"hrTimeInZone_{z}"), (int, float))
         }
-        raw_meta = {
+        raw_extra = {
+            "training_effect_label": a.get("trainingEffectLabel"),
+            "avg_speed_mps": round_num(avg_speed, 2),
+            "elevation_gain": round_num(a.get("elevationGain")),
+            "avg_cadence": round_num(a.get("averageRunningCadenceInStepsPerMinute")),
+            "total_sets": a.get("totalSets"),
+            "total_reps": a.get("totalReps"),
+            "hr_zones_sec": hr_zones,
             "aerobic_te": round_num(a.get("aerobicTrainingEffect")),
             "anaerobic_te": round_num(a.get("anaerobicTrainingEffect")),
-            "training_effect_label": a.get("trainingEffectLabel"),
-            "calories": a.get("calories"),
-            "hr_zones_sec": hr_zones,
-            "avg_speed_mps": round_num(a.get("averageSpeed"), 2),
+            "calories": int_num(a.get("calories")),
         }
-        raw_meta = {k: v for k, v in raw_meta.items() if v is not None}
+        raw_extra = {k: v for k, v in raw_extra.items() if v is not None}
 
         canonical = {
             "user_id": USER_ID,
-            d_col: act_date,
+            "physio_date": physio_str,
             "garmin_activity_id": act_id,
             "activity_type": safe_get(a, "activityType", "typeKey") or "other",
             "activity_name": a.get("activityName") or "运动记录",
-            "start_time_local": start_local or None,
-            "duration_sec": round(dur_sec) if isinstance(dur_sec, (int, float)) else None,
+            "start_at": start_dt.isoformat() if start_dt else None,
+            "end_at": end_dt.isoformat() if end_dt else None,
+            "start_time_local": a.get("startTimeLocal"),
+            "duration_sec": int_num(dur_sec),
             "duration_min": sec_to_min(dur_sec),
-            "distance_m": round(dist_m) if isinstance(dist_m, (int, float)) else None,
-            "avg_hr": round(a["averageHR"]) if isinstance(a.get("averageHR"), (int, float)) else None,
-            "max_hr": round(a["maxHR"]) if isinstance(a.get("maxHR"), (int, float)) else None,
+            "distance_m": round_num(dist_m, 1),
+            "avg_pace_sec_per_km": avg_pace,
+            "calories": int_num(a.get("calories")),
+            "hr_avg": int_num(a.get("averageHR")),
+            "hr_max": int_num(a.get("maxHR")),
             "training_load": round_num(a.get("activityTrainingLoad")),
+            "aerobic_te": round_num(a.get("aerobicTrainingEffect")),
+            "anaerobic_te": round_num(a.get("anaerobicTrainingEffect")),
             "hr_zones": hr_zones,
-            "raw_data": raw_meta,
+            "raw_extra": raw_extra,
         }
         aliases = {
             "garmin_activity_id": ["activity_id", "external_id"],
-            "raw_data": ["extra", "raw_extra", "splits"],
+            "hr_avg": ["avg_hr"],
+            "hr_max": ["max_hr"],
+            "raw_extra": ["raw_data", "extra"],
         }
         rows.append(schema.map_row("workouts", canonical, aliases))
 
     if rows:
-        schema.upsert_smart(
+        schema.upsert_strict(
             "workouts",
             rows,
             ["user_id,garmin_activity_id", "garmin_activity_id", "user_id,activity_id", "activity_id"],
@@ -793,7 +986,7 @@ def cleanup_old_intraday(today_date):
 # ==================== 7. 主流程调度 ====================
 def main():
     schema = SchemaHelper()
-    tz, offset_min = get_local_tz(schema)
+    tz, tz_iana, offset_min = get_local_tz()
     now_local = datetime.datetime.now(tz)
     today = now_local.date()
 
@@ -810,12 +1003,14 @@ def main():
         else:
             mode = "daily_7d"
 
-    log(f"[{now_local.strftime('%Y-%m-%d %H:%M')} UTC{offset_min/60:+.0f}] 启动模式: {mode}")
+    log(f"[{now_local.strftime('%Y-%m-%d %H:%M')} {tz_iana} UTC{offset_min/60:+.0f}] 启动模式: {mode}")
     client = login_garmin_with_token()
 
     if mode == "intraday":
-        info = sync_single_day(client, schema, today, tz, now_local, light_intraday=True)
-        w_cnt = sync_workouts(client, schema, today, today)
+        info = sync_calendar_day(
+            client, schema, today, tz, tz_iana, now_local, light_intraday=True, write_physio=False
+        )
+        w_cnt = sync_workouts(client, schema, today, today, tz)
         save_garmin_token(client)
         elevated = bool(safe_get(info, "active_load_now", "is_elevated_now"))
         log(f"日内轻量完成: workouts={w_cnt}, elevated_now={elevated}, load={info.get('active_load_now')}")
@@ -829,13 +1024,30 @@ def main():
     start_date = today - datetime.timedelta(days=days_back)
     log(f"开始滚动回刷区间: {start_date.isoformat()} ~ {today.isoformat()}（共 {days_back + 1} 天）")
 
-    w_cnt = sync_workouts(client, schema, start_date, today)
+    w_cnt = sync_workouts(client, schema, start_date, today, tz)
     log(f"主动运动同步完成: {w_cnt} 条")
 
+    prev_cache = None
     today_info = None
+    physio_written_cnt = 0
+
     for i in range(days_back, -1, -1):
         d = today - datetime.timedelta(days=i)
-        res_info = sync_single_day(client, schema, d, tz, now_local, light_intraday=False)
+        is_seed_day = (i == days_back)
+        res_info = sync_calendar_day(
+            client,
+            schema,
+            d,
+            tz,
+            tz_iana,
+            now_local,
+            light_intraday=False,
+            prev_cache=prev_cache,
+            write_physio=not is_seed_day,
+        )
+        prev_cache = res_info["cache"]
+        if res_info["physio_written"]:
+            physio_written_cnt += 1
         if d == today:
             today_info = res_info
         if days_back >= 14:
@@ -843,9 +1055,15 @@ def main():
 
     cleanup_old_intraday(today)
     save_garmin_token(client)
-    log(f"全量滚动完成！今日睡眠分={today_info.get('sleep_score') if today_info else None}")
 
-    if mode in ("daily_7d", "weekly_14d") and today_info and today_info.get("sleep_score") is not None:
+    latest_physio = (today - datetime.timedelta(days=1)).isoformat()
+    today_sleep = today_info.get("sleep_score") if today_info else None
+    log(
+        f"全量滚动完成！写入 daily_physiology={physio_written_cnt} 天 | "
+        f"最新结算 physio_date={latest_physio} / wake_date={today.isoformat()} | 今日睡眠分={today_sleep}"
+    )
+
+    if mode in ("daily_7d", "weekly_14d") and today_sleep is not None:
         set_gh_output("trigger_action", "regenerate")
     else:
         set_gh_output("trigger_action", "none")
