@@ -1,5 +1,4 @@
 import os
-import sys
 import json
 import time
 import shutil
@@ -8,6 +7,7 @@ import datetime
 import statistics
 from collections import defaultdict
 import requests
+import garminconnect
 from garminconnect import Garmin
 
 USER_ID = "00000000-0000-0000-0000-000000000001"
@@ -168,7 +168,6 @@ class SchemaHelper:
             )
             if res is not None:
                 return
-        # 兜底逐条插入或忽略冲突
         sb_req("POST", f"/rest/v1/{table}", json_body=rows, headers=UPSERT_HEADERS, allow_fail=True)
 
 
@@ -190,8 +189,103 @@ def get_local_tz(schema):
     return datetime.timezone(datetime.timedelta(minutes=offset_min)), offset_min
 
 
-# ==================== 3. Garmin OAuth Token 持久化登录 ====================
+# ==================== 3. Garmin 0.3.x Token 持久化登录 ====================
+def _token_backend(client):
+    for attr in ("client", "garth"):
+        obj = getattr(client, attr, None)
+        if obj is not None and (hasattr(obj, "dump") or hasattr(obj, "dumps")):
+            return obj
+    return client
+
+
+def _restore_token_arg(cached, token_dir):
+    raw = cached.get("token_dump")
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict) and parsed.get("format") == "garmin_v3_bundle":
+                files = parsed.get("files") or {}
+                if isinstance(files, dict) and files:
+                    for fname, content in files.items():
+                        safe_name = os.path.basename(fname)
+                        if safe_name.endswith(".json"):
+                            with open(os.path.join(token_dir, safe_name), "w", encoding="utf-8") as f:
+                                json.dump(content, f)
+                    return token_dir
+                raw_dump = parsed.get("raw_dump")
+                if isinstance(raw_dump, str) and raw_dump.strip():
+                    return raw_dump
+            elif isinstance(parsed, dict) and ("di_token" in parsed or "access_token" in parsed):
+                with open(os.path.join(token_dir, "garmin_tokens.json"), "w", encoding="utf-8") as f:
+                    json.dump(parsed, f)
+                return token_dir
+        except Exception:
+            return raw.strip()
+
+    o2 = cached.get("oauth2_token")
+    if isinstance(o2, dict) and ("di_token" in o2 or "client_id" in o2):
+        with open(os.path.join(token_dir, "garmin_tokens.json"), "w", encoding="utf-8") as f:
+            json.dump(o2, f)
+        return token_dir
+    return None
+
+
+def save_garmin_token(client):
+    if not SERVICE_KEY:
+        return
+    tmp_dir = tempfile.mkdtemp(prefix="garmin_save_")
+    try:
+        backend = _token_backend(client)
+        if hasattr(backend, "dump"):
+            backend.dump(tmp_dir)
+
+        files_blob = {}
+        for fname in sorted(os.listdir(tmp_dir)):
+            fpath = os.path.join(tmp_dir, fname)
+            if os.path.isfile(fpath) and fname.endswith(".json"):
+                with open(fpath, "r", encoding="utf-8") as f:
+                    files_blob[fname] = json.load(f)
+
+        raw_dump = None
+        if hasattr(backend, "dumps"):
+            try:
+                dumped = backend.dumps()
+                if isinstance(dumped, str) and dumped.strip():
+                    raw_dump = dumped
+            except Exception:
+                pass
+
+        if not files_blob and not raw_dump:
+            warn("未导出任何 Garmin Token 数据，跳过持久化。")
+            return
+
+        envelope = json.dumps(
+            {"format": "garmin_v3_bundle", "files": files_blob, "raw_dump": raw_dump},
+            ensure_ascii=False,
+        )
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        sb_req(
+            "POST",
+            "/rest/v1/garmin_tokens?on_conflict=user_id",
+            json_body={
+                "user_id": USER_ID,
+                "oauth1_token": files_blob.get("oauth1_token.json"),
+                "oauth2_token": files_blob.get("garmin_tokens.json") or files_blob.get("oauth2_token.json"),
+                "token_dump": envelope,
+                "last_refreshed_at": now_iso,
+                "updated_at": now_iso,
+            },
+            headers=UPSERT_HEADERS,
+            allow_fail=True,
+        )
+    except Exception as e:
+        warn(f"保存 Garmin Token 失败（不影响本次抓取）: {str(e)[:140]}")
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def login_garmin_with_token():
+    log(f"garminconnect 版本: {getattr(garminconnect, '__version__', 'unknown')}")
     token_dir = tempfile.mkdtemp(prefix="garmin_tok_")
     try:
         cached = None
@@ -206,56 +300,25 @@ def login_garmin_with_token():
                 if rows:
                     cached = rows[0]
 
-        if cached and cached.get("oauth1_token") and cached.get("oauth2_token"):
-            try:
-                with open(os.path.join(token_dir, "oauth1_token.json"), "w", encoding="utf-8") as f:
-                    json.dump(cached["oauth1_token"], f)
-                with open(os.path.join(token_dir, "oauth2_token.json"), "w", encoding="utf-8") as f:
-                    json.dump(cached["oauth2_token"], f)
-                client = Garmin()
-                client.login(tokenstore=token_dir)
-                log("Garmin OAuth Token 恢复成功（0 次密码登录）。")
-                save_garmin_token(client, token_dir)
-                return client
-            except Exception as e:
-                warn(f"缓存 Token 失效，回退密码登录: {str(e)[:120]}")
+        if cached:
+            store_arg = _restore_token_arg(cached, token_dir)
+            if store_arg:
+                try:
+                    client = Garmin()
+                    client.login(tokenstore=store_arg)
+                    log("Garmin Token 恢复成功（0 次密码登录）。")
+                    save_garmin_token(client)
+                    return client
+                except Exception as e:
+                    warn(f"缓存 Token 失效，回退账号密码登录: {str(e)[:140]}")
 
         client = Garmin(EMAIL, PASSWORD)
         client.login()
-        log("Garmin 账号密码登录成功，正在持久化 OAuth Token...")
-        save_garmin_token(client, token_dir)
+        log("Garmin 账号密码登录成功，正在持久化 Token...")
+        save_garmin_token(client)
         return client
     finally:
         shutil.rmtree(token_dir, ignore_errors=True)
-
-
-def save_garmin_token(client, token_dir):
-    if not SERVICE_KEY:
-        return
-    try:
-        client.garth.dump(token_dir)
-        o1_path = os.path.join(token_dir, "oauth1_token.json")
-        o2_path = os.path.join(token_dir, "oauth2_token.json")
-        o1 = json.load(open(o1_path, encoding="utf-8")) if os.path.exists(o1_path) else None
-        o2 = json.load(open(o2_path, encoding="utf-8")) if os.path.exists(o2_path) else None
-        dump_str = client.garth.dumps() if hasattr(client.garth, "dumps") else None
-        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        sb_req(
-            "POST",
-            "/rest/v1/garmin_tokens?on_conflict=user_id",
-            json_body={
-                "user_id": USER_ID,
-                "oauth1_token": o1,
-                "oauth2_token": o2,
-                "token_dump": dump_str,
-                "last_refreshed_at": now_iso,
-                "updated_at": now_iso,
-            },
-            headers=UPSERT_HEADERS,
-            allow_fail=True,
-        )
-    except Exception as e:
-        warn(f"保存 OAuth Token 失败（不影响本次抓取）: {str(e)[:120]}")
 
 
 # ==================== 4. 高频曲线解析与深层生理特征计算 ====================
@@ -319,7 +382,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
 
     day_gaps = []
     post_gap_aftershock = []
-    st_dict = dict(st_sorted)
 
     for i in range(1, len(hr_sorted)):
         prev_ts, _ = hr_sorted[i - 1]
@@ -333,7 +395,6 @@ def compute_intraday_features(target_date, tz, hr_sorted, st_sorted, bb_sorted, 
                     "range": f"{s_dt.strftime('%H:%M')}-{e_dt.strftime('%H:%M')}",
                     "duration_min": round(gap_min),
                 })
-                # 重戴表后 2 小时生理余震
                 after_end = cur_ts + 120 * 60000
                 after_hrs = [v for t, v in hr_sorted if cur_ts <= t <= after_end]
                 after_sts = [v for t, v in st_sorted if cur_ts <= t <= after_end]
@@ -499,7 +560,6 @@ def extract_readiness(raw_rd):
 def extract_training_status(raw_ts):
     if not isinstance(raw_ts, dict):
         return {}, None, None, None, None
-    # 负荷焦点三区
     lb_map = safe_get(raw_ts, "mostRecentTrainingLoadBalance", "metricsTrainingLoadBalanceDTOMap") or {}
     lb = next(iter(lb_map.values()), {}) if isinstance(lb_map, dict) else {}
     load_focus = {
@@ -510,7 +570,6 @@ def extract_training_status(raw_ts):
     }
     load_focus = {k: v for k, v in load_focus.items() if v is not None}
 
-    # ACWR
     st_map = safe_get(raw_ts, "mostRecentTrainingStatus", "latestTrainingStatusData") or {}
     st_obj = next(iter(st_map.values()), {}) if isinstance(st_map, dict) else {}
     ac_dto = safe_get(st_obj, "acuteTrainingLoadDTO") or {}
@@ -581,9 +640,11 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
         hrv_summary = safe_get(hrv_data, "hrvSummary") or {}
         hrv_avg = hrv_summary.get("lastNightAvg") or safe_get(sleep_data, "avgOvernightHrv")
 
-        def ts_to_iso(ts_ms):
-            if isinstance(ts_ms, (int, float)):
-                return datetime.datetime.fromtimestamp(ts_ms / 1000, tz=tz).isoformat()
+        def sleep_ts_to_iso(gmt_ms, local_ms):
+            if isinstance(gmt_ms, (int, float)):
+                return datetime.datetime.fromtimestamp(gmt_ms / 1000, tz=tz).isoformat()
+            if isinstance(local_ms, (int, float)):
+                return datetime.datetime.fromtimestamp(local_ms / 1000, tz=datetime.timezone.utc).replace(tzinfo=tz).isoformat()
             return None
 
         d_col = schema.date_col("daily_physiology")
@@ -617,8 +678,8 @@ def sync_single_day(client, schema, target_date, tz, now_local, light_intraday=F
             "sleep_light_min": sec_to_min(dto.get("lightSleepSeconds")),
             "sleep_rem_min": sec_to_min(dto.get("remSleepSeconds")),
             "sleep_awake_min": sec_to_min(dto.get("awakeSleepSeconds")),
-            "sleep_start_at": ts_to_iso(dto.get("sleepStartTimestampLocal")),
-            "sleep_end_at": ts_to_iso(dto.get("sleepEndTimestampLocal")),
+            "sleep_start_at": sleep_ts_to_iso(dto.get("sleepStartTimestampGMT"), dto.get("sleepStartTimestampLocal")),
+            "sleep_end_at": sleep_ts_to_iso(dto.get("sleepEndTimestampGMT"), dto.get("sleepEndTimestampLocal")),
             "resting_hr": stats.get("restingHeartRate"),
             "hrv_avg": round_num(hrv_avg),
             "hrv_status": hrv_summary.get("status"),
@@ -736,7 +797,6 @@ def main():
     now_local = datetime.datetime.now(tz)
     today = now_local.date()
 
-    # 判定本次运行档位
     mode = SYNC_MODE
     if mode == "auto":
         res = sb_req("GET", f"/rest/v1/intraday_series?user_id=eq.{USER_ID}&select=physio_date&limit=7", allow_fail=True)
@@ -756,6 +816,7 @@ def main():
     if mode == "intraday":
         info = sync_single_day(client, schema, today, tz, now_local, light_intraday=True)
         w_cnt = sync_workouts(client, schema, today, today)
+        save_garmin_token(client)
         elevated = bool(safe_get(info, "active_load_now", "is_elevated_now"))
         log(f"日内轻量完成: workouts={w_cnt}, elevated_now={elevated}, load={info.get('active_load_now')}")
         if elevated or w_cnt > 0:
@@ -778,12 +839,12 @@ def main():
         if d == today:
             today_info = res_info
         if days_back >= 14:
-            time.sleep(0.35)
+            time.sleep(0.4)
 
     cleanup_old_intraday(today)
+    save_garmin_token(client)
     log(f"全量滚动完成！今日睡眠分={today_info.get('sleep_score') if today_info else None}")
 
-    # 早间窗口且今天睡眠已出分时触发早报推送（非回溯大初始化时段）
     if mode in ("daily_7d", "weekly_14d") and today_info and today_info.get("sleep_score") is not None:
         set_gh_output("trigger_action", "regenerate")
     else:
